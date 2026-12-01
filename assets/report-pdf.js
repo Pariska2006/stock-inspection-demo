@@ -92,7 +92,7 @@ function tableRows(data){
   bodyCell(record.model,{fontSize:7.5}),
   bodyCell(record.serial,{fontSize:7.6,bold:true}),
   bodyCell(record.lot,{fontSize:7.4}),
-  ...[0,1,2,3].map(i=>resultCell(record.results?.[i])),
+  ...[0,1,2,3].map(i=>bodyCell(cleanResult(record.results?.[i]),{align:'center',color:DARK,noWrap:true,fontSize:8})),
   resultCell(record.overall)
  ])];
 }
