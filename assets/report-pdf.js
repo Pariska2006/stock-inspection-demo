@@ -45,6 +45,9 @@ function info(label,value){
  return {stack:[{text:label,fontSize:7.5,color:MUTED,margin:[0,0,0,2]},
  {text:str(value),fontSize:9,bold:true,color:DARK}],margin:[0,0,0,6]};
 }
+function locationInfo(value){
+ return {stack:[{columns:[{width:9,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',fit:[9,9]},{width:'*',text:'Checking Location',fontSize:7.5,color:'#087e8b',bold:true}],columnGap:3,margin:[0,0,0,2]},{text:str(value),fontSize:9,bold:true,color:'#087e8b'}],margin:[0,0,0,6]};
+}
 function metric(label,value,sub,color){
  return {stack:[{text:label,fontSize:8,color:MUTED,alignment:'center'},
  {text:str(value),fontSize:17,bold:true,color:color||DARK,alignment:'center',margin:[0,1,0,1]},
@@ -55,7 +58,7 @@ function imageCell(label,image){
  const picture=image?{image,fit:[212,76],alignment:'center',margin:[0,5,0,1]}:
   {text:'ไม่มีรูปอ้างอิง',fontSize:8,color:MUTED,alignment:'center',margin:[0,32,0,0]};
  return {table:{widths:['*'],body:[
-  [{text:label,bold:true,fontSize:8,color:GREEN,fillColor:'#edf5f0',margin:[6,4,3,3]}],
+  [{text:label,bold:true,fontSize:8,color:label.startsWith('NG')?'#b42333':GREEN,fillColor:label.startsWith('NG')?'#fde8e7':'#e4f4e8',margin:[6,4,3,3]}],
   [{stack:[picture,{text:' ',fontSize:1,margin:[0,0,0,0]}],fillColor:'#fbfdfb',margin:[3,0,3,4]}]
  ]},layout:{hLineColor:()=>BORDER,vLineColor:()=>BORDER,
   paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}};
@@ -70,10 +73,10 @@ function bodyCell(value,options={}){
 }
 function cleanResult(v){return v==='NG'?'NG':v==='OK'?'OK':v==='NA'?'NA':str(v)}
 function resultCell(value){
- return bodyCell(cleanResult(value),{
+ return {...bodyCell(cleanResult(value),{
   align:'center',color:value==='NG'?'#b42333':value==='OK'?GREEN:DARK,
   bold:value==='NG'||value==='OK',noWrap:true,fontSize:8
- });
+ }),...(value==='NG'?{fillColor:'#fde8e7'}:value==='OK'?{fillColor:'#e4f4e8'}:{})};
 }
 function tableRows(data){
  const head=['#','Date','Model','Serial Number','Lot No.','1','2','3','4','Result'];
@@ -109,7 +112,7 @@ async function download(data){
  if(photoErrors.length)throw Error('ยังดึงรูป '+photoErrors.join('/')+' ไม่สำเร็จ กรุณาลองดาวน์โหลดอีกครั้ง');
  const total=Number(data.total)||0;
  const detailCols=[
-  {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title),info('Checking Location',data.location)]},
+  {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title),locationInfo(data.location)]},
   {width:'*',stack:[info('Product',data.product),info('Model',data.model)]},
   {width:'*',stack:[info('Claim Type',data.claimType),info('DocNo2',data.docNo2)]}
  ];
@@ -163,13 +166,13 @@ async function download(data){
            {text:'Units',fontSize:7,color:MUTED,alignment:'center'}],fillColor:'#f8fbf9'},
    {stack:[{text:'OK',fontSize:8,color:MUTED,alignment:'center'},
            {text:String(data.ok),fontSize:17,bold:true,color:GREEN,alignment:'center'},
-           {text:pct(data.ok,total),fontSize:7,color:MUTED,alignment:'center'}],fillColor:'#f8fbf9'},
+           {text:pct(data.ok,total),fontSize:7,color:GREEN,alignment:'center'}],fillColor:'#e4f4e8'},
    {stack:[{text:'NG',fontSize:8,color:MUTED,alignment:'center'},
            {text:String(data.ng),fontSize:17,bold:true,color:'#bd2433',alignment:'center'},
-           {text:pct(data.ng,total),fontSize:7,color:MUTED,alignment:'center'}],fillColor:'#f8fbf9'},
+           {text:pct(data.ng,total),fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'},
    {stack:[{text:'% NG',fontSize:8,color:MUTED,alignment:'center'},
            {text:pct(data.ng,total),fontSize:17,bold:true,color:'#bd2433',alignment:'center'},
-           {text:'NG / Total',fontSize:7,color:MUTED,alignment:'center'}],fillColor:'#f8fbf9'}
+           {text:'NG / Total',fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'}
   ]]},layout:{hLineColor:()=>BORDER,vLineColor:()=>BORDER,
        paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>6,paddingBottom:()=>6}},
   {text:'สรุปผลตรวจ '+total+' คัน · OK '+data.ok+' คัน · NG '+data.ng+' คัน ('+pct(data.ng,total)+')'+
