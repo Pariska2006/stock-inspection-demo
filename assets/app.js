@@ -426,7 +426,7 @@ async function loadTeamAssignments(){
  teamSelfAttempted.clear();
  app.teamAssignments=data.assignments.filter(x=>x&&text(x.jobKey)&&/^U[0-9a-f]{32}$/i.test(text(x.userId)));
  app.teamReady=true;
- if(['jobdetail','home'].includes(app.page))renderCurrent();
+ if(['jobdetail','home','overview'].includes(app.page))renderCurrent();
 }
 function teamIds(job){return app.teamAssignments.filter(x=>x.jobKey===job.id).map(x=>x.userId)}
 function myJobs(){
@@ -841,6 +841,22 @@ function monthProgress(metrics) {
     <span style="width:${metrics.percent}%"></span></span>`;
 }
 
+function personalMonthMetrics(jobs,month){
+ const done=jobs.filter(job=>finished(job)&&dateValue(job.closedAt).slice(0,7)===month).length;
+ const open=jobs.filter(job=>job.status==='progress').length;
+ const carry=jobs.filter(job=>job.status==='progress'&&openedDate(job)&&openedDate(job).slice(0,7)<month).length;
+ const undated=jobs.filter(job=>finished(job)&&!dateValue(job.closedAt)).length;
+ return {done,open,carry,undated,total:done+open,percent:done+open?Math.round(done/(done+open)*100):0};
+}
+function personalOverviewMarkup(){
+ const key=dateValue(new Date()).slice(0,7),m=personalMonthMetrics(myJobs(),key);
+ const ready=app.loaded&&app.teamReady&&!app.partial&&!app.loadError&&app.recordRead;
+ const display=n=>ready?n:'—';
+ return `<section class="panel" style="margin-top:20px"><div class="overview-heading"><h2>${icon('user')} ภาพรวมงานของคุณ</h2><span class="muted">${monthName(key)} ${Number(key.slice(0,4))+543}</span></div>
+ <div class="system-stats" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr))">
+ ${[['งานที่รับผิดชอบในรอบนี้',m.total,'clipboard','blue'],['ตรวจจบเดือนนี้',m.done,'check','green'],['งานค้างปัจจุบัน',m.open,'clock','violet']].map(([label,value,symbol,color])=>`<div class="system-stat ${color}"><span>${icon(symbol)} ${label}</span><strong>${display(value)}</strong></div>`).join('')}</div>
+ ${ready?`<div class="system-completion"><span>สำเร็จ <strong>${m.percent}%</strong></span>${monthProgress(m)}</div><p class="hint" style="margin-top:10px">นับงานที่คุณเริ่ม ตรวจ หรือได้รับมอบหมาย · งานค้างรวมเดือนก่อน ${m.carry} งาน${m.undated?' · ไม่รวมงานจบที่ไม่มีวันที่ปิด '+m.undated+' งาน':''}</p>`:'<p class="hint">กำลังโหลดข้อมูลส่วนบุคคล หรือข้อมูลยังไม่ครบ กรุณารีเฟรช</p>'}</section>`;
+}
 function renderSystemOverview() {
   const selected = selectedJobs(), total = selected.length;
   const done = selected.filter(finished).length;
@@ -862,7 +878,7 @@ function renderSystemOverview() {
     </div>`).join('')}</div>
     ${app.loaded && total ? `<div class="system-completion"><span>สำเร็จ <strong>${percent}%</strong></span>
       ${monthProgress({percent})}</div>` : ''}
-  </section>`;
+  </section>${personalOverviewMarkup()}`;
 }
 
 function monthCard(key, jobs, isCurrent = false) {
