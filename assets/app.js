@@ -2541,7 +2541,7 @@ function transferKey(){return 'stock-photo-v2:'+storageIdentity()}
 function saveTransfers(){try{localStorage.setItem(transferKey(),JSON.stringify(app.transfers));return true}catch{return false}}
 function transferMarkup(job){
  const items=app.transfers.filter(item=>item.jobId===job.id);
- return items.length?`<section class="panel"><h2>สถานะรูปภาพ</h2>${items.map(item=>`<div class="upload-state ${item.state.toLowerCase()}"><strong>${html(item.name)}</strong><span class="result-tag">${item.state}</span><p class="hint">${html(item.message)}</p>${item.state==='Pending'?`<button class="btn secondary sm" type="button" data-photo-check="${html(item.requestId)}">ตรวจสอบผลรูป</button>`:''}</div>`).join('')}</section>`:'';
+ return items.length?`<section class="panel"><h2>สถานะรูปภาพ</h2>${items.map(item=>`<div class="upload-state ${item.state.toLowerCase()}"><strong>${html(item.name)}</strong><span class="result-tag">${item.state}</span><p class="hint">${html(item.message)}</p>${item.state==='Pending'?`<button class="btn secondary sm" type="button" data-photo-check="${html(item.requestId)}">ตรวจสอบผลรูป</button>`:''}${item.state==='Failed'&&['new','progress'].includes(job.status)?`<label class="btn secondary sm">เลือกภาพ ${item.photoType==='JOB_OK'?'OK':item.photoType==='JOB_NG'?'NG':item.photoType==='SERIAL'?'Serial':'วิธีตรวจ'} ใหม่<input hidden type="file" accept="image/*" data-photo-retry="${html(item.requestId)}"></label>`:''}</div>`).join('')}</section>`:'';
 }
 async function checkPhotoTransfer(requestId){
  const entry=app.transfers.find(t=>t.requestId===requestId);if(!entry)return;
@@ -2572,6 +2572,14 @@ async function uploadPhoto(file,job,serial,slot,itemId){
   await checkPhotoTransfer(entry.requestId);
  }catch(e){const knownFailure=!entry.submitted||[400,403,405,409,413].includes(e.httpStatus);entry.state=knownFailure?'Failed':'Pending';entry.message=knownFailure?'อัปโหลดไม่สำเร็จ: '+e.message:'ยังไม่ยืนยันผลอัปโหลด กรุณาตรวจสอบก่อนส่งซ้ำ';saveTransfers()}finally{activePhotoUploads.delete(localRequestId)}
  return entry;
+}
+async function retryFailedPhoto(input){
+ const entry=app.transfers.find(t=>t.requestId===input.dataset.photoRetry&&t.state==='Failed');
+ const file=input.files?.[0];if(!entry||!file)return;
+ const job=findJob(entry.jobId);if(!job||!['new','progress'].includes(job.status)||!liveWritesAllowed())return showFeedback('งานนี้ยังไม่พร้อมให้แก้ไขรูป','warning');
+ if(entry.photoType==='SERIAL'&&!job.records.some(r=>Number(r.sharePointItemId)===entry.itemId))return showFeedback('ไม่พบรายการรถเดิม','warning');
+ if(entry.photoType!=='SERIAL'&&Number(job.sharePointItemId)!==entry.itemId)return showFeedback('ข้อมูลอ้างอิงงานเปลี่ยน กรุณารีเฟรช','warning');
+ input.disabled=true;try{const result=await uploadPhoto(file,job,'',entry.slot,entry.itemId);if(result!==entry){app.transfers=app.transfers.filter(t=>t!==entry);saveTransfers();}showFeedback(result.state==='Uploaded'?'บันทึกรูปภาพสำเร็จ':result.message,result.state==='Uploaded'?'success':'warning');}finally{input.disabled=false;input.value='';if(app.page==='jobdetail')renderDetail()}
 }
 async function uploadSavedPhotos(files,job,serial,itemId){
  for(const {slot,file}of files)await uploadPhoto(file,job,serial,slot,itemId);
@@ -2806,6 +2814,7 @@ document.addEventListener('input', event => {
   if (event.target.closest('#formFields')) { app.dirty = true; persistDraft(); }
 });
 document.addEventListener('change', event => {
+  if (event.target.matches('input[data-photo-retry]')) {retryFailedPhoto(event.target).catch(()=>showFeedback('ส่งรูปใหม่ไม่สำเร็จ','warning'));return;}
   if (event.target.matches('input[data-photo-slot]')) selectPhoto(event.target);
   if (event.target.matches('input[data-team-member]')) assignJobMember(event.target);
 });
