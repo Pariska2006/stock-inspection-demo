@@ -858,9 +858,15 @@ function personalOverviewMarkup(){
  ${ready?`<div class="system-completion"><span>สำเร็จ <strong>${m.percent}%</strong></span>${monthProgress(m)}</div><p class="hint" style="margin-top:10px">นับงานที่คุณเริ่ม ตรวจ หรือได้รับมอบหมาย · งานค้างรวมเดือนก่อน ${m.carry} งาน${m.undated?' · ไม่รวมงานจบที่ไม่มีวันที่ปิด '+m.undated+' งาน':''}</p>`:'<p class="hint">กำลังโหลดข้อมูลส่วนบุคคล หรือข้อมูลยังไม่ครบ กรุณารีเฟรช</p>'}</section>`;
 }
 function renderSystemOverview() {
-  const selected = selectedJobs(), total = selected.length;
-  const done = selected.filter(finished).length;
-  const active = activeJobs().length;
+  const all=selectedJobs(),currentYear=dateValue(new Date()).slice(0,4);
+  const years=[...new Set([currentYear,...all.map(job=>openedDate(job).slice(0,4)).filter(Boolean)])].sort().reverse();
+  const undated=all.filter(job=>!openedDate(job)).length;
+  if(undated)years.push('undated');
+  const year=years.includes(app.overviewYear)?app.overviewYear:currentYear;
+  app.overviewYear=year;
+  const selected=all.filter(job=>year==='undated'?!openedDate(job):openedDate(job).slice(0,4)===year),total=selected.length;
+  const done=selected.filter(finished).length;
+  const active=selected.filter(job=>job.status==='progress').length;
   const percent = total ? Math.round(done / total * 100) : 0;
   const updated = app.jobsLoadedAt ? new Intl.DateTimeFormat('th-TH', {
     timeZone: TIME_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
@@ -873,6 +879,7 @@ function renderSystemOverview() {
   $('systemOverview').innerHTML = `<section class="system-overview">
     <div class="overview-heading"><h2>${icon('clipboard')} ${app.partial ? 'สรุปงานที่โหลดได้' : 'สรุปงานทั้งระบบ'}</h2>
       ${updated ? `<time datetime="${app.jobsLoadedAt}">โหลดล่าสุด ${html(updated)}</time>` : ''}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><label for="systemOverviewYear">เลือกปี</label><select id="systemOverviewYear" aria-label="ปีที่เริ่มงานตรวจ" style="min-width:130px">${years.map(y=>`<option value="${html(y)}" ${y===year?'selected':''}>${y==='undated'?'ไม่ระบุปี':Number(y)+543}</option>`).join('')}</select><span class="hint">ตามปีที่เริ่มงานตรวจ</span></div>
     <div class="system-stats">${stats.map(([label, value, symbol, color]) => `<div class="system-stat ${color}">
       <span>${icon(symbol)} ${label}</span><strong>${numberText(value)}</strong>
     </div>`).join('')}</div>
@@ -896,31 +903,10 @@ function monthCard(key, jobs, isCurrent = false) {
 
 function renderOverview() {
   renderSystemOverview();
-  const currentKey=dateValue(new Date()).slice(0,7),monthBuckets=jobsByMonth();
-  $('overviewMonth').innerHTML=monthCard(currentKey,monthBuckets.get(currentKey)||[],true);
-  if (!app.loaded) {
-    $('monthGrid').innerHTML = blank('');
-    $('olderMonths').hidden = true;
-    return;
-  }
-  const buckets = jobsByMonth();
-  const currentMonth = dateValue(new Date()).slice(0, 7);
-  const currentYear = currentMonth.slice(0, 4);
-  const recordedYears = [...buckets.keys()].filter(key => key !== 'undated').map(key => key.slice(0, 4));
-  const years = [currentYear, ...[...new Set(recordedYears)].filter(year => year !== currentYear).sort().reverse()];
-  $('olderMonths').hidden = years.length <= app.yearsVisible;
-  $('monthGrid').innerHTML = years.slice(0, app.yearsVisible).map(year => {
-    const cards = MONTHS.map((_, index) => {
-      const key = year + '-' + String(index + 1).padStart(2, '0');
-      return monthCard(key, buckets.get(key) || [], key === currentMonth);
-    });
-    return `<section class="month-section">
-      <div class="month-section-heading"><h2>${icon('calendar')} ${Number(year) + 543}</h2>
-        <span>ตามเดือนที่เริ่มงานตรวจ</span></div>
-      <div class="month-grid">${cards.join('')}</div>
-    </section>`;
-  }).join('') + (buckets.has('undated') ? `<div class="month-grid month-section">${monthCard('undated', buckets.get('undated'))}</div>` : '');
 }
+document.addEventListener('change',event=>{
+ if(event.target.id==='systemOverviewYear'){app.overviewYear=event.target.value;renderSystemOverview();}
+});
 
 function renderMonthDetail() {
   const jobs = jobsByMonth().get(app.month) || [];
