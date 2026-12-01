@@ -62,6 +62,14 @@
  const parseQR=raw=>parseLabel(raw).serial;
  function validDate(value,today){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value&&(!today||value<=today)}
  const urlValue=v=>text(v&&typeof v==='object'?v.Url||v.url:v);
+ function decodeInspectionRemark(value){
+  const raw=String(value??'');
+  const match=raw.match(/^\s*\[STK_V2\]([^\r\n]+)(?:\r?\n([\s\S]*))?$/);
+  if(!match)return null;
+  const data=json(match[1],null);
+  if(!data||data.v!==2||!Array.isArray(data.a))return null;
+  return {note:text(match[2]), entries:data.a.filter(e=>e&&typeof e==='object')};
+ }
  function normalizeFields(source,kind){
   const obj={...(source.fields||{}),...source};
   const map=kind==='job'?{id:['JobKey','JobID'],sharePointItemId:['ID','Id'],title:['Problem','Title'],product:['Product'],model:['Model'],claimCategory:['ClaimCategory'],status:['Status','JobStatus'],targetUnits:['TargetUnits'],notes:['Notes'],checkingMethod:['CheckingMethod'],okPictureUrl:['OKPictureURL'],ngPictureUrl:['NGPictureURL'],methodPictureUrl:['MethodPictureURL'],reportUrl:['ReportURL'],criteria:['CriteriaJSON'],affectedModels:['AffectedModels'],affectedProducts:['AffectedProducts']}:{id:['ID','Id'],sharePointItemId:['ID','Id'],serial:['PIN','SerialNumber','Serial'],product:['Product'],model:['Model'],checkedAt:['InspectionDate'],note:['Remarks'],ngDetail:['NGDetail'],photoUrl1:['PhotoURL1'],overallResult:['OverallResult'],inspector:['Inspector'],lotNo:['LotNo'],location:['Location'],criterionResults:['CriterionResultsJSON'],auditHistory:['AuditHistoryJSON'],schemaVersion:['SchemaVersion']};
@@ -77,6 +85,25 @@
   }else{
    obj.criterionResults=json(obj.criterionResults,[]);if(!Array.isArray(obj.criterionResults))obj.criterionResults=[];
    obj.auditHistory=json(obj.auditHistory,[]);if(!Array.isArray(obj.auditHistory))obj.auditHistory=[];
+   // Legacy Lists store a compact metadata header before the human remark.
+   // Keep the original field untouched and never replace recorded results.
+   const legacy=decodeInspectionRemark(obj.note);
+   if(legacy){
+    obj.storedRemarks=obj.note;
+    obj.note=legacy.note;
+    for(const entry of legacy.entries){
+     const id=text(entry.c)|| (slots.includes(Number(entry.i))?'C'+Number(entry.i):'');
+     if(!id)continue;
+     const existing=obj.criterionResults.find(item=>item?.criterionId===id);
+     if(existing){
+      if(existing.note==null||existing.ngDetail==null){
+       obj.criterionResults=obj.criterionResults.map(item=>item===existing?{...item,note:item.note??text(entry.n),ngDetail:item.ngDetail??text(entry.g)}:item);
+      }
+     }else if(text(entry.n)||text(entry.g)){
+      obj.criterionResults=[...obj.criterionResults,{criterionId:id,note:text(entry.n),ngDetail:text(entry.g)}];
+     }
+    }
+   }
   }
   return obj;
  }
