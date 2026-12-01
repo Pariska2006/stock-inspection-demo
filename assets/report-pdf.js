@@ -124,6 +124,10 @@ async function download(data){
      {text:String(total),fontSize:27,bold:true,color:GREEN,alignment:'center'},
      {text:'UNITS',fontSize:8,color:MUTED,alignment:'center'}]}
   ],margin:[0,0,0,6]},
+  {table:{widths:['*','*','*','*','*','*'],heights:[24,12],dontBreakRows:true,keepWithHeaderRows:1,headerRows:1,body:[
+   Array.from({length:6},()=>({text:' ',fontSize:8})),
+   ["Dept MGR","Asst MGR","Asst MGR","Engineer","Foreman","Inspector"].map(role=>({text:role,fontSize:8,bold:true,alignment:'center',noWrap:true}))
+  ]},layout:{hLineColor:()=> '#738078',vLineColor:()=> '#738078',hLineWidth:()=>.6,vLineWidth:()=>.6,paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2},margin:[0,0,0,5]},
   {text:'JOB REF: '+str(data.id)+' · DocNo2: '+str(data.docNo2),fontSize:8,color:MUTED,margin:[0,0,0,6]},
   {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineColor:GREEN,lineWidth:1.5}]},
   section('01','ข้อมูลปัญหา'),
