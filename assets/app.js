@@ -73,7 +73,7 @@ const app = {
   stars: new Set(), members: [], membersReady: false, teamAssignments: [], teamReady: false,
   jobsLoading: false, jobsLive: false, recordRead: false, loaded: false, loadError: '', partial: false,
   yearsVisible: 1, jobsLoadedAt: '', month: '', monthFilter: 'all',
-  reportJob: '', reportQuery: '', reportFilter: 'all', recordFilter: 'all', detailOrigin: 'jobs', detailMessage: null,
+  reportJob: '', reportQuery: '', reportFilter: 'all', reportProduct: '', recordFilter: 'all', detailOrigin: 'jobs', detailMessage: null,
   inspectionBaseline: '', busy: false, pending: new Map(), photos: new Map(), uploadDraft: '', dirty: false
 };
 
@@ -426,7 +426,7 @@ async function loadTeamAssignments(){
  teamSelfAttempted.clear();
  app.teamAssignments=data.assignments.filter(x=>x&&text(x.jobKey)&&/^U[0-9a-f]{32}$/i.test(text(x.userId)));
  app.teamReady=true;
- if(['jobdetail','home','overview'].includes(app.page))renderCurrent();
+ if(['jobdetail','home','overview','reports'].includes(app.page))renderCurrent();
 }
 function teamIds(job){return app.teamAssignments.filter(x=>x.jobKey===job.id).map(x=>x.userId)}
 function myJobs(){
@@ -932,8 +932,16 @@ function scopedReportJobs() {
 function reportOption(job) {
   return [job.title, claimNumber(job), job.id].filter(Boolean).join(' · ');
 }
+function reportScopeJobs(){
+ const mine=app.reportFilter==='mine';
+ const base=mine?myJobs():selectedJobs();
+ return base.filter(job=>finished(job)&&(!app.reportProduct||selectedProducts(job).some(p=>text(p).toUpperCase()===app.reportProduct)));
+}
 function renderReports() {
-  const selected = selectedJobs().filter(finished);
+  const selected = reportScopeJobs();
+  setPressed($('reportFilters'),'report-filter',app.reportFilter);
+  $('reportProduct').value=app.reportProduct||'';
+  $('reportListHeading').textContent=app.reportFilter==='mine'?'Reports งานของฉัน':'Reports ทั้งหมด';
   if (app.reportJob && !selected.some(job => job.id === app.reportJob)) { app.reportJob = ''; app.reportQuery = ''; }
   $('reportJobOptions').innerHTML = selected.map(job => `<option value="${html(reportOption(job))}"></option>`).join('');
   if (app.reportJob) {
@@ -944,8 +952,8 @@ function renderReports() {
   if ($('reportJob').value !== app.reportQuery) $('reportJob').value = app.reportQuery;
   $('previewProblem').disabled = !selected.some(job => job.id === app.reportJob);
   const query = app.reportQuery.toLocaleLowerCase().trim();
-  const jobs = reportJobs().filter(job => app.reportJob || !query ||
-    [job.title, claimNumber(job), job.id, ...selectedModels(job)].join(' ').toLocaleLowerCase().includes(query))
+  const jobs = selected.filter(job => (!app.reportJob || job.id===app.reportJob) && (app.reportJob || !query ||
+    [job.title, claimNumber(job), job.docNo2, job.id, ...selectedModels(job), ...selectedProducts(job)].join(' ').toLocaleLowerCase().includes(query)))
     .map(job => ({...job,records:liveRecords(job)}));
   if ($('reportFilters')) setPressed($('reportFilters'), 'report-filter', app.reportFilter);
   const filtered = jobs;
@@ -956,7 +964,7 @@ function renderReports() {
       <div class="report-actions"><button class="btn secondary sm" type="button" data-report-details="${html(job.id)}">${icon('clipboard-list')} ดูรายละเอียดการตรวจ</button><button class="btn secondary sm" type="button" data-preview-job="${html(job.id)}">${icon('eye')} ดูรายงาน</button>
       <button class="btn primary sm" type="button" data-export-job="${html(job.id)}">${icon('download')} ดาวน์โหลด PDF</button>
       ${url ? `<a class="btn ghost sm" href="${html(url)}" target="_blank" rel="noopener noreferrer">ไฟล์รายงานเดิม</a>` : ''}</div></article>`;
-  }).join('') : blank('ยังไม่มีงานที่จบการตรวจ เมื่อกดจบการตรวจสำเร็จ งานจะมาแสดงที่นี่');
+  }).join('') : blank(app.reportFilter==='mine'&&!app.teamReady?'กำลังโหลดข้อมูลทีมตรวจ กรุณารีเฟรชหากข้อมูลยังไม่ครบ':'ไม่พบรายงานตามตัวกรองหรือคำค้น');
 }
 function reportDocument(job) {
  const records=liveRecords(job),summary=DOMAIN.summary([{...job,records}]);
@@ -2736,6 +2744,7 @@ async function handleClick(event) {
     navigate('recorddetail', true);
   } else if (reportFilter) {
     app.reportFilter = reportFilter;
+    app.reportJob='';app.reportQuery='';
     renderReports();
   } else if (recordFilter) {
     app.recordFilter = recordFilter;
@@ -3095,9 +3104,10 @@ for (const prefix of ['home', 'jobs']) {
 }
 $('jobsState').addEventListener('change', event => { app.jobState = event.target.value; renderJobs(); });
 $('chooseModel').addEventListener('change', event => { app.modelFilter = event.target.value; renderChoose(); });
+$('reportProduct').addEventListener('change',event=>{app.reportProduct=event.target.value;app.reportJob='';renderReports();});
 $('reportJob').addEventListener('input', event => {
   app.reportQuery = event.target.value;
-  const match = app.jobs.find(job => reportOption(job).toLocaleLowerCase() === app.reportQuery.trim().toLocaleLowerCase());
+  const match = reportScopeJobs().find(job => reportOption(job).toLocaleLowerCase() === app.reportQuery.trim().toLocaleLowerCase());
   app.reportJob = match ? match.id : '';
   renderReports();
 });
