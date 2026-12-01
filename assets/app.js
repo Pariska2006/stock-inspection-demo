@@ -514,8 +514,8 @@ function normalizeJob(job) {
   const normalized = {
     ...job, legacyPhotoUrls: {okPictureUrl:safeLink(job.okPictureUrl),ngPictureUrl:safeLink(job.ngPictureUrl),methodPictureUrl:safeLink(job.methodPictureUrl)}, id: text(job.id), sharePointItemId: text(job.sharePointItemId),
     title: text(job.title || job.problem) || 'งานตรวจสต็อก',
-    docNo2: text(job.docNo2 || job.DocNo2),
     ...metadata,
+    docNo2: metadata.manualDocNo2 || text(job.docNo2 || job.DocNo2),
     startedBy: text(job.startedBy || job.selectedBy) || metadata.startedBy,
     startedAt: dateValue(job.startedAt) || metadata.startedAt,
     product: sourceProduct || (claimAsProduct ? legacyProduct : ''),
@@ -1037,7 +1037,7 @@ function reportDocument(job) {
    </div>
    <p class="reference-report-summary-text">สรุปผลตรวจ ${total} คัน · OK ${ok} คัน · NG ${ng} คัน (${percent(ng)})${missing?' · อยู่ระหว่างตรวจ '+missing+' คัน':''}</p>
   </section>
-  <section class="reference-report-approval"><div><small>Inspector / ผู้ตรวจ</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated</small><strong>${html(made)}</strong></div><div><small>Review / Approval</small><span class="reference-report-sign-line"></span></div></section>
+  <section class="reference-report-approval"><div><small>Inspector / ผู้ตรวจ</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated</small><strong>${html(made)}</strong></div></section>
   <footer class="reference-report-footer"><span>KUBOTA · STOCK INSPECTION</span><span>${html(job.id)}</span></footer>
  </article>`;
 }
@@ -1589,6 +1589,7 @@ function renderJobForm() {
     <form class="panel wide-form" id="jobForm">
       <fieldset class="form-layout" id="formFields">
         ${field('jfProblem', 'ชื่อปัญหา', job?.title, { required: true, max: 240 })}
+        ${field('jfDocNo2', 'เลขที่เคลม (DocNo2)', job?.docNo2, { max: 100, placeholder: 'กรอกเลขที่เคลม (ถ้ามี)', readOnly: Boolean(job?.docNo2 && !job?.manualDocNo2) })}
         <div class="two-col">
           ${manual ? `<div class="field"><label for="jfCategory">ClaimType *</label>
             <select class="control" id="jfCategory" required><option value="">เลือกประเภทเคลม</option>
@@ -2206,7 +2207,7 @@ function inspectionModel(job) {
 }
 
 const serialPattern = /^[A-Z0-9_.-]{3,65}$/;
-const jobFields = { inspectionLocation:'jfLocation', checkingMethod:'jfMethod', ...Object.fromEntries(SLOTS.map(slot => ['result'+slot+'Criteria', 'jfCriteria'+slot])), okPictureUrl:'photoValueok', ngPictureUrl:'photoValueng', methodPictureUrl:'photoValuemethod', notes:'jfNotes' };
+const jobFields = { docNo2:'jfDocNo2', inspectionLocation:'jfLocation', checkingMethod:'jfMethod', ...Object.fromEntries(SLOTS.map(slot => ['result'+slot+'Criteria', 'jfCriteria'+slot])), okPictureUrl:'photoValueok', ngPictureUrl:'photoValueng', methodPictureUrl:'photoValuemethod', notes:'jfNotes' };
 
 function jobDetailsMatch(job, fields) {
   const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key,stable(value[key])])) : value;
@@ -2236,14 +2237,14 @@ function decodeJobNotes(value) {
   const read = label => text(lines.find(line => line.startsWith(label))?.slice(label.length));
   return {
     storedNotes, notes: rest.join('\n\n'), claimCategory: read('ประเภทเคลม: '),
-    startedBy: read('ผู้เริ่มตรวจ: '), startedAt: read('เริ่มตรวจเมื่อ: '), defaultInspectionModel: read('รุ่นเริ่มต้นสำหรับตรวจ: ')
+    startedBy: read('ผู้เริ่มตรวจ: '), startedAt: read('เริ่มตรวจเมื่อ: '), defaultInspectionModel: read('รุ่นเริ่มต้นสำหรับตรวจ: '), manualDocNo2: read('DocNo2: ')
   };
 }
 
-function encodeJobNotes({ notes, claimCategory, startedBy, startedAt, defaultInspectionModel }) {
+function encodeJobNotes({ notes, claimCategory, startedBy, startedAt, defaultInspectionModel, manualDocNo2 }) {
   const fields = [
     ['ประเภทเคลม', claimCategory], ['ผู้เริ่มตรวจ', startedBy], ['เริ่มตรวจเมื่อ', startedAt],
-    ['รุ่นเริ่มต้นสำหรับตรวจ', defaultInspectionModel]
+    ['รุ่นเริ่มต้นสำหรับตรวจ', defaultInspectionModel], ['DocNo2', manualDocNo2]
   ].filter(([, value]) => text(value));
   if (!fields.length) return notes;
   const metadata = fields.map(([label, value]) => label + ': ' + text(value).replace(/[\r\n]+/g, ' '));
@@ -2376,9 +2377,10 @@ async function submitJob(event) {
   const values = Object.fromEntries(Object.entries(jobFields).map(([key, id]) => [key, val(id)]));
   // Supabase signed URLs are display-only; never persist them into Microsoft Lists.
   for(const key of ['okPictureUrl','ngPictureUrl','methodPictureUrl'])values[key]=job?.legacyPhotoUrls?.[key]||'';
+  if (values.docNo2.length > 100) return validationError('DocNo2 ต้องไม่เกิน 100 ตัวอักษร', 'jfDocNo2');
   const notes = val('jfNotes');
   values.notes = encodeJobNotes({
-    notes, claimCategory: category, startedBy: job?.startedBy || (starting ? memberName() : ''),
+    notes, manualDocNo2: (!job || job.manualDocNo2 || !job.docNo2) ? values.docNo2 : '', claimCategory: category, startedBy: job?.startedBy || (starting ? memberName() : ''),
     startedAt: job?.startedAt || (starting ? dateValue(new Date()) : ''),
     defaultInspectionModel: job && model !== job.model ? model : ''
   });
@@ -2960,7 +2962,7 @@ function persistedJobUpdateMatches(job, payload) {
       text(job.version) === text(payload.expectedJobVersion)) return false;
   const same = (actual, expected) => text(actual).replace(/\r\n/g, '\n') ===
     text(expected).replace(/\r\n/g, '\n');
-  for (const key of ['inspectionLocation', 'checkingMethod', 'notes',
+  for (const key of ['docNo2', 'inspectionLocation', 'checkingMethod', 'notes',
     'okPictureUrl', 'ngPictureUrl']) {
     if (Object.prototype.hasOwnProperty.call(payload, key)) {
       if (!same(key === 'notes' ? job.storedNotes : (job.legacyPhotoUrls&&key in job.legacyPhotoUrls ? job.legacyPhotoUrls[key] : job[key]), payload[key])) return false;
