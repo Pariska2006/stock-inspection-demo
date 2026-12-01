@@ -330,12 +330,13 @@ async function photoRequest(body,timeout=45000){
  try{
   const response=await fetch(PHOTO_UPLOAD_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,idToken:idToken()}),signal:controller.signal,cache:'no-store'});
   const data=await response.json().catch(()=>null);
-  if(!response.ok||!data||data.status==='ERROR'){console.warn('Image service failed',{status:response.status,code:data?.status});const error=Error(response.status===403?'ตรวจสอบสิทธิ์หรือข้อมูลงานไม่ได้':response.status===413?'รูปมีขนาดหรือรูปแบบไม่ถูกต้อง':response.status===409?'งานนี้ไม่สามารถแก้ไขรูปได้':'จัดการรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');error.httpStatus=response.status;throw error}
+  if(!response.ok||!data||data.status==='ERROR'){console.warn('Image service failed',{status:response.status,code:data?.status});const error=Error(response.status===403?'ตรวจสอบสิทธิ์หรือข้อมูลงานไม่ได้':response.status===413?'รูปมีขนาดหรือรูปแบบไม่ถูกต้อง':response.status===409?'งานนี้ไม่สามารถแก้ไขรูปได้':'จัดการรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');error.httpStatus=response.status;if(data?.message==='LINE verification failed'||data?.message==='Invalid LINE token'||data?.message==='LINE identity mismatch')error.message='เซสชัน LINE ไม่ผ่าน กรุณาเข้าสู่ระบบใหม่';throw error}
   return data;
  }finally{clearTimeout(timer)}
 }
 // Private Supabase photos overlay the existing Microsoft Lists job/record data.
 const photoRequests = new Map();
+const activePhotoUploads = new Set();
 function overlayPhotos(job){
  const cached=app.photoAssets.get(job.id);if(!cached||Date.now()-cached.loadedAt>12*60*1000)return job;
  for(const p of cached.rows){
@@ -2548,7 +2549,8 @@ async function checkPhotoTransfer(requestId){
   const index=await loadJobPhotos(entry.jobId,true);
   const found=index?.rows.find(p=>p.requestId===requestId&&p.photoType===entry.photoType&&p.itemId===entry.itemId);
   if(found){entry.state='Uploaded';entry.message='บันทึกรูปภาพเรียบร้อยแล้ว'}
-  else{entry.state='Pending';entry.message=entry.receipt?'ยังอ่านยืนยันรูปไม่ได้ · ไม่ส่งรูปซ้ำ':'ไม่ได้รับรหัสยืนยันจากเซิร์ฟเวอร์ กรุณาให้ผู้ดูแลตรวจสอบก่อนส่งซ้ำ'}
+  else if(index && !entry.receipt && !activePhotoUploads.has(requestId) && !index.rows.some(p=>p.photoType===entry.photoType&&p.itemId===entry.itemId)){entry.state='Failed';entry.message='ตรวจสอบแล้วไม่พบรูปในช่องนี้ กรุณาเลือกไฟล์ใหม่และบันทึกอีกครั้ง'}
+  else{entry.state='Pending';entry.message=entry.receipt?'ยังอ่านยืนยันรูปไม่ได้ · ไม่ส่งรูปซ้ำ':'ยังยืนยันรูปเดิมไม่ได้ กรุณาตรวจสอบก่อนส่งซ้ำ'}
  }catch(e){entry.state='Pending';entry.message='อ่านยืนยันรูปไม่ได้: '+e.message}
  saveTransfers();if(app.page==='jobdetail')renderDetail();
 }
@@ -2556,17 +2558,19 @@ async function uploadPhoto(file,job,serial,slot,itemId){
  const photoType=String(slot)==='1'?'SERIAL':slot==='ok'?'JOB_OK':slot==='ng'?'JOB_NG':slot==='method'?'JOB_METHOD':'';
  const entry={jobId:job.id,itemId:Number(itemId),photoType,slot:String(slot),name:file.name,requestId:crypto.randomUUID(),state:'Pending',message:'กำลังเตรียมรูป'};
  const unresolved=app.transfers.find(t=>t.jobId===job.id&&t.itemId===entry.itemId&&t.slot===entry.slot&&t.state==='Pending');
- if(unresolved)return unresolved;
+ if(unresolved){if(!activePhotoUploads.has(unresolved.requestId))await checkPhotoTransfer(unresolved.requestId);if(unresolved.state==='Pending')return unresolved;}
  app.transfers.push(entry);if(!saveTransfers()){entry.state='Failed';entry.message='เก็บข้อมูลสถานะอัปโหลดไม่ได้';return entry}
  if(MOCK||!liveWritesAllowed()||!safeLink(PHOTO_UPLOAD_API_URL)){entry.state='Failed';entry.message='ระบบรูปยังไม่พร้อม';saveTransfers();return entry}
+ activePhotoUploads.add(entry.requestId);
+ const localRequestId=entry.requestId;
  try{
   if(!photoType||!Number.isSafeInteger(entry.itemId)||entry.itemId<1)throw Error('Item ID รูปไม่ถูกต้อง');
   const fileBase64=await jpegBase64(file);entry.message='กำลังอัปโหลด';entry.submitted=true;if(!saveTransfers()){entry.submitted=false;throw Error('เก็บสถานะก่อนส่งไม่ได้')}
-  const result=await photoRequest({action:'upload',photoType,itemId:entry.itemId,jobKey:job.id,fileBase64},95000);
+  const result=await photoRequest({action:'upload',photoType,itemId:entry.itemId,jobKey:job.id,fileBase64,clientRequestId:localRequestId},95000);
   if(result.status!=='STORED'||!result.requestId)throw Error('ยังไม่ยืนยันว่ารูปจัดเก็บแล้ว');
   entry.requestId=result.requestId;entry.receipt=true;entry.message='บันทึกไฟล์แล้ว · กำลังตรวจสอบการอ่านกลับ';saveTransfers();
   await checkPhotoTransfer(entry.requestId);
- }catch(e){const knownFailure=!entry.submitted||[400,403,405,409,413].includes(e.httpStatus);entry.state=knownFailure?'Failed':'Pending';entry.message=knownFailure?'อัปโหลดไม่สำเร็จ: '+e.message:'ยังไม่ยืนยันผลอัปโหลด กรุณาตรวจสอบก่อนส่งซ้ำ';saveTransfers()}
+ }catch(e){const knownFailure=!entry.submitted||[400,403,405,409,413].includes(e.httpStatus);entry.state=knownFailure?'Failed':'Pending';entry.message=knownFailure?'อัปโหลดไม่สำเร็จ: '+e.message:'ยังไม่ยืนยันผลอัปโหลด กรุณาตรวจสอบก่อนส่งซ้ำ';saveTransfers()}finally{activePhotoUploads.delete(localRequestId)}
  return entry;
 }
 async function uploadSavedPhotos(files,job,serial,itemId){
