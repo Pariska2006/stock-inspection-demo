@@ -1466,7 +1466,7 @@ function renderDetail() {
       ${active ? `<button class="btn ghost sm edit-job-button" type="button" data-action="edit-job">${icon('edit')} แก้รายละเอียดงาน</button>` : ''}
     </div>
     ${active ? `<div class="detail-actions start-inspection">${action}</div>` : ''}
-    <div class="job-inspection-summary" aria-label="สรุปจำนวนรถที่ตรวจ">
+    <div class="job-inspection-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))" aria-label="สรุปจำนวนรถที่ตรวจ">
       <article class="job-inspection-summary-card total">
         <span class="job-inspection-summary-label">${icon('truck')} รถในรายการ</span>
         <strong>${records.length}</strong>
@@ -1476,11 +1476,6 @@ function renderDetail() {
         <span class="job-inspection-summary-label">${icon('check')} เสร็จแล้ว</span>
         <strong>${records.length - incomplete}</strong>
         <small>ตรวจครบทุกเกณฑ์ · OK ${counts.OK} / NG ${counts.NG}</small>
-      </article>
-      <article class="job-inspection-summary-card ongoing">
-        <span class="job-inspection-summary-label">${icon('clock')} กำลังดำเนินการ</span>
-        <strong>${incomplete}</strong>
-        <small>ยังตรวจไม่ครบทุกเกณฑ์</small>
       </article>
     </div>
     ${job.detail && text(job.detail) !== job.title ? `<p class="detail-desc">${html(job.detail)}</p>` : ''}
@@ -1516,7 +1511,6 @@ function renderDetail() {
       `<p class="empty">${records.length ? 'ไม่มีรถในผลตรวจที่เลือก' : 'ยังไม่มีรถที่บันทึกผลตรวจ'}</p>`}
   </section><aside class="vehicle-status-sidebar" aria-label="สถานะการตรวจรายคัน">
     <div class="vehicle-status-mini done"><span class="vehicle-status-mini-label">${icon('check')} ตรวจสำเร็จ</span><strong>${records.length-incomplete}</strong><small>คันที่ตรวจครบทุกเกณฑ์</small></div>
-    <div class="vehicle-status-mini progress"><span class="vehicle-status-mini-label">${icon('clock')} กำลังตรวจ</span><strong>${incomplete}</strong><small>คันที่ยังตรวจไม่ครบ</small></div>
   </aside></div>`}
   ${active ? `<div class="finish-actions">
     ${!records.length ? '<p class="hint">บันทึกผลอย่างน้อย 1 คันเพื่อจบการตรวจ</p>' : ''}
