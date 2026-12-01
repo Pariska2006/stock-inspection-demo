@@ -423,6 +423,7 @@ async function loadTeamAssignments(){
  const data=await teamRequest({action:'list'});
  if(epoch!==sessionEpoch||!app.member)return;
  if(data.status!=='OK'||!Array.isArray(data.assignments))throw Error('อ่านทีมตรวจไม่สำเร็จ');
+ teamSelfAttempted.clear();
  app.teamAssignments=data.assignments.filter(x=>x&&text(x.jobKey)&&/^U[0-9a-f]{32}$/i.test(text(x.userId)));
  app.teamReady=true;
  if(['jobdetail','home'].includes(app.page))renderCurrent();
@@ -438,25 +439,57 @@ function renderMyJobs(){
  $('myJobsCount').textContent=jobs.length+' งาน';
  $('myJobsGrid').innerHTML=jobs.length?jobs.map(jobCard).join(''):'<p class="empty">ยังไม่มีงานที่ได้รับมอบหมายหรือเริ่มตรวจเอง</p>';
 }
+const teamSelfPending=new Set(),teamSelfAttempted=new Set();
 function renderJobTeam(job){
  if(!app.membersReady)return '';
- const ids=teamIds(job),assigned=app.members.filter(person=>ids.includes(person.userId));
+ const myId=text(app.line?.userId),ids=teamIds(job),active=job.status==='progress';
+ const assigned=app.members.filter(p=>p.userId!==myId&&ids.includes(p.userId));
  const memberAvatar=p=>p.avatarUrl?'<img class="team-photo" src="'+html(p.avatarUrl)+'" alt="">':'<span class="team-photo team-photo-initial">'+html(Array.from(p.fullName)[0]||'?')+'</span>';
- return '<section class="panel job-team-panel"><div class="panel-head"><h2>'+icon('users')+' ทีมตรวจงานนี้</h2><span class="muted">'+assigned.length+' คน</span></div>'+
-  (assigned.length?'<div class="job-team-list">'+assigned.map(p=>'<span class="team-person">'+memberAvatar(p)+'<span>'+html(p.fullName)+'</span></span>').join('')+'</div>':'<p class="hint">ยังไม่ได้เลือกสมาชิกทีมตรวจ</p>')+
-  (job.status==='progress'?'<div class="team-manage"><h3>เพิ่มสมาชิกเข้าทีม</h3><div class="team-select-list">'+app.members.map(p=>'<label class="team-choice">'+memberAvatar(p)+'<span>'+html(p.fullName)+'</span><input type="checkbox" data-team-member="'+html(p.userId)+'" '+(ids.includes(p.userId)?'checked':'')+' aria-label="มอบหมายงานให้ '+html(p.fullName)+'"></label>').join('')+'</div></div>':'')+
-  '</section>';
+ const self=Boolean(myId&&ids.includes(myId));
+ const choices=app.members.filter(p=>p.userId!==myId);
+ const picker=active?'<details class="team-manage" '+(app.teamPickerJob===job.id?'open':'')+' data-team-picker><summary class="btn secondary sm">'+icon('plus')+' เพิ่มสมาชิก</summary><div style="margin-top:12px"><input type="search" data-team-search placeholder="ค้นหาชื่อสมาชิก" aria-label="ค้นหาชื่อสมาชิก" style="width:100%;margin-bottom:10px" value="'+html(app.teamPickerJob===job.id?app.teamSearch||'':'')+'"><div class="team-select-list">'+choices.map(p=>'<label class="team-choice" data-team-choice data-team-name="'+html(p.fullName.toLowerCase())+'" '+(app.teamPickerJob===job.id&&app.teamSearch&&!p.fullName.toLowerCase().includes(app.teamSearch.toLowerCase())?'hidden style="display:none"':'')+'>'+memberAvatar(p)+'<span>'+html(p.fullName)+'</span><input type="checkbox" data-team-member="'+html(p.userId)+'" '+(ids.includes(p.userId)?'checked':'')+' aria-label="มอบหมายงานให้ '+html(p.fullName)+'"></label>').join('')+(choices.length?'':'<p class="hint">ยังไม่มีสมาชิกคนอื่น</p>')+'</div></div></details>':'';
+ if(active&&app.teamReady&&myId&&!self&&app.members.some(p=>p.userId===myId)){
+  const key=sessionEpoch+':'+job.id+':'+myId;
+  if(!teamSelfAttempted.has(key)){teamSelfAttempted.add(key);Promise.resolve().then(()=>ensureSelfTeam(job.id,key));}
+ }
+ return '<section class="panel job-team-panel"><div class="panel-head"><h2>'+icon('users')+' ทีมตรวจงานนี้</h2><span class="muted">'+(assigned.length+Number(self))+' คน</span></div>'+
+ (active||self?'<p class="hint">'+icon(self?'check':'clock')+' '+(self?'คุณเข้าร่วมทีมแล้ว (อัตโนมัติ)':'กำลังตรวจสอบการเข้าร่วมทีมของคุณ')+'</p>':'')+
+ (assigned.length?'<div class="job-team-list">'+assigned.map(p=>'<span class="team-person">'+memberAvatar(p)+'<span>'+html(p.fullName)+'</span></span>').join('')+'</div>':'')+picker+'</section>';
+}
+async function ensureSelfTeam(jobId,key){
+ const epoch=sessionEpoch,myId=text(app.line?.userId),job=findJob(jobId);
+ if(!job||job.status!=='progress'||app.selected!==jobId||!myId||teamIds(job).includes(myId)||teamSelfPending.has(key))return;
+ teamSelfPending.add(key);
+ try{
+  const data=await teamRequest({action:'assign',jobKey:jobId,memberId:myId,enabled:true},30000);
+  if(epoch!==sessionEpoch)return;
+  if(data.status!=='OK'||!Array.isArray(data.assignments))throw Error('Team assignment failed');
+  app.teamAssignments=data.assignments;app.teamReady=true;
+  if(app.page==='jobdetail'&&app.selected===jobId)renderDetail();
+ }catch(e){if(epoch===sessionEpoch){console.warn('Automatic team assignment failed',e);showFeedback('เพิ่มตัวเองเข้าทีมอัตโนมัติไม่สำเร็จ กรุณารีเฟรชงาน','warning');}}
+ finally{teamSelfPending.delete(key);}
 }
 async function assignJobMember(input){
- const job=findJob(),memberId=text(input.dataset.teamMember);if(!job||job.status!=='progress'||!app.members.some(p=>p.userId===memberId))return;
- const enabled=input.checked;input.disabled=true;
+ const job=findJob(),memberId=text(input.dataset.teamMember);if(!job||job.status!=='progress'||memberId===text(app.line?.userId)||!app.members.some(p=>p.userId===memberId))return;
+ const enabled=input.checked,epoch=sessionEpoch;input.disabled=true;
  try{
   const data=await teamRequest({action:'assign',jobKey:job.id,memberId,enabled},30000);
+  if(epoch!==sessionEpoch)return;
   if(data.status!=='OK'||!Array.isArray(data.assignments))throw Error('ไม่สามารถบันทึกทีมตรวจได้');
-  app.teamAssignments=data.assignments;app.teamReady=true;renderDetail();
-  showFeedback('อัปเดตทีมตรวจเรียบร้อยแล้ว · สมาชิกจะเห็นงานเมื่อรีเฟรช','success');
+  app.teamAssignments=data.assignments;app.teamReady=true;
+  if(app.page==='jobdetail'&&app.selected===job.id){app.teamPickerJob=job.id;renderDetail();showFeedback('อัปเดตทีมตรวจเรียบร้อยแล้ว · สมาชิกจะเห็นงานเมื่อรีเฟรช','success');}
  }catch(error){console.warn('Assign inspection team failed',error);input.checked=!enabled;input.disabled=false;showFeedback('เพิ่มหรือเอาสมาชิกออกไม่ได้ กรุณาลองใหม่อีกครั้ง','warning')}
 }
+document.addEventListener('input',event=>{
+ if(!event.target.matches('[data-team-search]'))return;
+ app.teamPickerJob=app.selected;app.teamSearch=event.target.value;
+ const q=app.teamSearch.trim().toLowerCase();
+ for(const row of event.target.closest('[data-team-picker]').querySelectorAll('[data-team-choice]')){const hide=!row.dataset.teamName.includes(q);row.hidden=hide;row.style.display=hide?'none':'';}
+});
+document.addEventListener('toggle',event=>{
+ const el=event.target;if(!el.matches?.('[data-team-picker]')||!el.isConnected)return;
+ if(el.open){if(app.teamPickerJob!==app.selected)app.teamSearch='';app.teamPickerJob=app.selected;}else if(app.teamPickerJob===app.selected){app.teamPickerJob='';app.teamSearch='';}
+},true);
 function normalizeJob(job) {
   job = StockDomain.normalizeFields(job, 'job');
   const metadata = decodeJobNotes(job.notes);
