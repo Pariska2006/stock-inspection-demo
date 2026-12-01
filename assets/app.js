@@ -1295,7 +1295,7 @@ function recordEvidence(job,record){
  const results=DOMAIN.criteria(job,record).map(c=>{
   const detail=DOMAIN.criterionValue(record,c);
   return `<article class="criterion-evidence"><div class="criterion-result"><span>${html(c.label)}</span>${detail.result?resultBadge(detail.result):'<span class="result-tag pending">กำลังดำเนินการ</span>'}</div>
-   ${detail.note?`<p class="record-note">${html(detail.note)}</p>`:''}${detail.ngDetail?`<p class="record-note ng-note">NG: ${html(detail.ngDetail)}</p>`:''}
+   ${detail.note&&detail.note!==detail.ngDetail?`<p class="record-note">${html(detail.note)}</p>`:''}${detail.ngDetail?`<p class="record-note ng-note">NG: ${html(detail.ngDetail)}</p>`:''}
    <small class="hint">${detail.updatedAt ? 'แก้ล่าสุด '+niceDate(detail.updatedAt)+' · ' : ''}ผู้ตรวจ ${html(detail.inspector || record.inspector || record.checkedBy || '—')}</small></article>`;
  }).join('');
  return `${Number(record.schemaVersion)!==2?'<p class="notice warning">ข้อมูลรุ่นเดิมบางรายการยังต้องตรวจยืนยันผล</p>':''}${results||'<p class="hint">ไม่มีผลรายเกณฑ์</p>'}
