@@ -115,7 +115,11 @@ async function download(data){
  ];
  const content=[
   {columns:[logo?{image:logo,width:90}:{text:'KUBOTA',bold:true,fontSize:21,color:'#00a58e'},
-   {text:'QUALITY ASSURANCE / STOCK INSPECTION',alignment:'right',bold:true,color:GREEN,fontSize:8,margin:[0,10,0,0]}],
+   {width:'*',stack:[{text:'QUALITY ASSURANCE / STOCK INSPECTION',alignment:'right',bold:true,color:GREEN,fontSize:7,margin:[0,0,0,3]},
+    {columns:[{width:'*',text:''},{width:224,table:{widths:['*','*','*','*','*'],heights:[18,9],dontBreakRows:true,body:[
+     Array.from({length:5},()=>({text:' ',fontSize:6})),
+     ["Dept MGR","Asst MGR","Engineer","Foreman","Inspector"].map(role=>({text:role,fontSize:6.5,alignment:'center',noWrap:true}))
+    ]},layout:{hLineColor:()=> '#738078',vLineColor:()=> '#738078',hLineWidth:()=>.5,vLineWidth:()=>.5,paddingLeft:()=>1,paddingRight:()=>1,paddingTop:()=>1,paddingBottom:()=>1}}]}]}],
    margin:[0,0,0,8]},
   {columns:[
    {width:'*',stack:[{text:'Confirm Tractor in Stock Report',bold:true,fontSize:19,color:DARK},
@@ -124,10 +128,6 @@ async function download(data){
      {text:String(total),fontSize:27,bold:true,color:GREEN,alignment:'center'},
      {text:'UNITS',fontSize:8,color:MUTED,alignment:'center'}]}
   ],margin:[0,0,0,6]},
-  {table:{widths:['*','*','*','*','*','*'],heights:[24,12],dontBreakRows:true,keepWithHeaderRows:1,headerRows:1,body:[
-   Array.from({length:6},()=>({text:' ',fontSize:8})),
-   ["Dept MGR","Asst MGR","Asst MGR","Engineer","Foreman","Inspector"].map(role=>({text:role,fontSize:8,bold:true,alignment:'center',noWrap:true}))
-  ]},layout:{hLineColor:()=> '#738078',vLineColor:()=> '#738078',hLineWidth:()=>.6,vLineWidth:()=>.6,paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2},margin:[0,0,0,5]},
   {text:'JOB REF: '+str(data.id)+' · DocNo2: '+str(data.docNo2),fontSize:8,color:MUTED,margin:[0,0,0,6]},
   {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineColor:GREEN,lineWidth:1.5}]},
   section('01','ข้อมูลปัญหา'),
