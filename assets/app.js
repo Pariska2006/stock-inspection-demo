@@ -2539,8 +2539,13 @@ function selectedPhotoFiles() {
 
 function transferKey(){return 'stock-photo-v2:'+storageIdentity()}
 function saveTransfers(){try{localStorage.setItem(transferKey(),JSON.stringify(app.transfers));return true}catch{return false}}
+function latestPhotoTransfers(jobId,transfers=app.transfers){
+ const latest=new Map();
+ for(const item of transfers){if(item.jobId!==jobId)continue;const key=JSON.stringify([Number(item.itemId),item.photoType||String(item.slot)]);latest.set(key,item);}
+ return [...latest.values()];
+}
 function transferMarkup(job){
- const items=app.transfers.filter(item=>item.jobId===job.id);
+ const items=latestPhotoTransfers(job.id);
  return items.length?`<section class="panel"><h2>สถานะรูปภาพ</h2>${items.map(item=>`<div class="upload-state ${item.state.toLowerCase()}"><strong>${html(item.name)}</strong><span class="result-tag">${item.state}</span><p class="hint">${html(item.message)}</p>${item.state==='Pending'?`<button class="btn secondary sm" type="button" data-photo-check="${html(item.requestId)}">ตรวจสอบผลรูป</button>`:''}${item.state==='Failed'&&['new','progress'].includes(job.status)?`<label class="btn secondary sm">เลือกภาพ ${item.photoType==='JOB_OK'?'OK':item.photoType==='JOB_NG'?'NG':item.photoType==='SERIAL'?'Serial':'วิธีตรวจ'} ใหม่<input hidden type="file" accept="image/*" data-photo-retry="${html(item.requestId)}"></label>`:''}</div>`).join('')}</section>`:'';
 }
 async function checkPhotoTransfer(requestId){
@@ -2583,8 +2588,10 @@ async function retryFailedPhoto(input){
 }
 async function uploadSavedPhotos(files,job,serial,itemId){
  for(const {slot,file}of files)await uploadPhoto(file,job,serial,slot,itemId);
- const failed=app.transfers.some(item=>item.jobId===job.id&&item.state==='Failed');
- showFeedback(failed?'บันทึกข้อมูลแล้ว แต่รูปภาพ Failed · รูปเดิมยังคงอยู่':'บันทึกข้อมูลแล้ว กรุณาตรวจสถานะรูปภาพ','warning');
+ const latest=latestPhotoTransfers(job.id);
+ const failed=latest.some(item=>item.state==='Failed');
+ const pending=latest.some(item=>item.state==='Pending');
+ showFeedback(failed?'บันทึกข้อมูลแล้ว แต่มีรูปภาพที่อัปโหลดไม่สำเร็จ':pending?'บันทึกข้อมูลแล้ว กำลังตรวจสอบสถานะรูปภาพ':'บันทึกข้อมูลและรูปภาพเรียบร้อยแล้ว',failed||pending?'warning':'success');
  if(app.page==='jobdetail')renderDetail();
 }
 function photosCanSave(){return true}
