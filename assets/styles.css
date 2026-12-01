@@ -485,8 +485,8 @@ html { scroll-padding-bottom:100px }
 .reference-report-vehicles th:nth-child(n+6){width:9.5%;text-align:center}
 .reference-report-vehicles td:nth-child(n+6){text-align:center}
 .reference-report-vehicles .serial-cell{font-weight:600;font-size:8px}
-.reference-report-vehicles .report-result.ng{color:#b91c1c;font-weight:700}
-.reference-report-vehicles .report-result.ok{color:#147c42;font-weight:700}
+
+
 .reference-report-sample-note{font-size:9px;color:#6b7b6e;margin:6px 0 10px;line-height:1.45}
 @media print{
  .reference-report-table-wrap{overflow:visible!important}
@@ -732,4 +732,6 @@ html { scroll-padding-bottom:100px }
 }
 
 /* Stock report: restrained reference colors, shared by preview and print. */
-.reference-report .report-location small{display:flex;align-items:center;gap:4px;color:#087e8b;font-weight:700}.reference-report .report-location svg{width:12px;height:12px;flex:none}.reference-report .report-location strong{color:#087e8b}.reference-report .reference-ok .report-reference-label{background:#e4f4e8;color:#147c42}.reference-report .reference-ng .report-reference-label{background:#fde8e7;color:#b42333}.reference-report .reference-report-vehicles td.report-result.ok,.reference-report .reference-report-vehicles td.report-overall.ok,.reference-report .reference-report-summary>div.summary-ok{background:#e4f4e8;color:#147c42}.reference-report .reference-report-vehicles td.report-result.ng,.reference-report .reference-report-vehicles td.report-overall.ng,.reference-report .reference-report-summary>div.summary-ng{background:#fde8e7;color:#b42333}.reference-report .summary-ok small{color:#147c42}.reference-report .summary-ng small{color:#b42333}.reference-report .report-reference-label,.reference-report .report-result,.reference-report .report-overall,.reference-report .reference-report-summary>div{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.reference-report .report-location small{display:flex;align-items:center;gap:4px;color:#087e8b;font-weight:700}.reference-report .report-location svg{width:12px;height:12px;flex:none}.reference-report .report-location strong{color:#087e8b}.reference-report .reference-ok .report-reference-label{background:#e4f4e8;color:#147c42}.reference-report .reference-ng .report-reference-label{background:#fde8e7;color:#b42333}.reference-report .reference-report-vehicles td.report-overall.ok,.reference-report .reference-report-summary>div.summary-ok{background:#e4f4e8;color:#147c42}.reference-report .reference-report-vehicles td.report-overall.ng,.reference-report .reference-report-summary>div.summary-ng{background:#fde8e7;color:#b42333}.reference-report .summary-ok small{color:#147c42}.reference-report .summary-ng small{color:#b42333}.reference-report .report-reference-label,.reference-report .report-result,.reference-report .report-overall,.reference-report .reference-report-summary>div{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+
+.reference-report .reference-report-vehicles td.report-result{background:#fff;color:#173c29;font-weight:400}
