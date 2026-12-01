@@ -1000,7 +1000,7 @@ function reportDocument(job) {
  const models=selectedModels(job).join(', ')||job.model||'—';
  const made=new Intl.DateTimeFormat('th-TH',{timeZone:TIME_ZONE,dateStyle:'medium',timeStyle:'short'}).format(new Date());
  const photoPending=Boolean(PHOTO_UPLOAD_API_URL&&!MOCK&&!app.photoAssets.has(job.id));
- const refPhoto=([caption,url])=>`<div class="report-reference-cell"><div class="report-reference-label">${caption}</div>${url?`<img src="${html(url)}" crossorigin="anonymous" alt="${caption}" loading="eager" data-reference-photo><span class="report-photo-loading" role="status">กำลังซิงค์รูปภาพ…</span>`:`<span class="report-reference-empty">${photoPending?'กำลังซิงค์รูปภาพ…':'ไม่มีรูปอ้างอิง'}</span>`}</div>`;
+ const refPhoto=([caption,url])=>`<div class="report-reference-cell ${caption.startsWith('NG')?'reference-ng':'reference-ok'}"><div class="report-reference-label">${caption}</div>${url?`<img src="${html(url)}" crossorigin="anonymous" alt="${caption}" loading="eager" data-reference-photo><span class="report-photo-loading" role="status">กำลังซิงค์รูปภาพ…</span>`:`<span class="report-reference-empty">${photoPending?'กำลังซิงค์รูปภาพ…':'ไม่มีรูปอ้างอิง'}</span>`}</div>`;
  return `<article class="one-page-report reference-report">
   <header class="reference-report-header">
    <div class="reference-report-brand"><img src="assets/kubota.png" alt="Kubota"><div style="min-width:0;flex:0 1 260px;text-align:right"><span style="display:block;font-size:8px;margin-bottom:4px">QUALITY ASSURANCE / STOCK INSPECTION</span><table aria-label="Approval signatures" style="width:260px;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 0 auto;break-inside:avoid;color:#173c29"><tbody><tr><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td></tr><tr><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Dept MGR</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Asst MGR</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Engineer</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Foreman</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Inspector</td></tr></tbody></table></div></div>
@@ -1012,7 +1012,7 @@ function reportDocument(job) {
     <div><small>Problem / ชื่อปัญหา</small><strong>${html(job.title)}</strong></div>
     <div><small>Product</small><strong>${html(product)}</strong></div>
     <div><small>Claim Type</small><strong>${html(issueType)}</strong></div>
-    <div><small>Checking Location</small><strong>${html(job.inspectionLocation||'—')}</strong></div>
+    <div class="report-location"><small><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg> Checking Location</small><strong>${html(job.inspectionLocation||'—')}</strong></div>
     <div><small>Model</small><strong>${html(models)}</strong></div>
     <div><small>DocNo2</small><strong>${html(job.docNo2||'—')}</strong></div>
    </div>
@@ -1030,9 +1030,9 @@ function reportDocument(job) {
    <p class="reference-report-sample-note">แสดง ${sampleRecords.length} จาก ${records.length} คัน${remaining?' · เลือกแสดงรถที่พบ NG ก่อน และตัวอย่างรถ OK · ไม่แสดงอีก '+remaining+' คันเพื่อให้รายงานอยู่ในหน้าเดียว':''} · ยอดสรุปด้านล่างคำนวณจากรถทั้งหมด</p>
    <div class="reference-report-summary">
     <div><small>TOTAL</small><strong>${total}</strong><small>Units</small></div>
-    <div><small>OK</small><strong class="ok-text">${ok}</strong><small>${percent(ok)}</small></div>
-    <div><small>NG</small><strong class="ng-text">${ng}</strong><small>${percent(ng)}</small></div>
-    <div><small>% NG</small><strong class="ng-text">${percent(ng)}</strong><small>NG / Total</small></div>
+    <div class="summary-ok"><small>OK</small><strong class="ok-text">${ok}</strong><small>${percent(ok)}</small></div>
+    <div class="summary-ng"><small>NG</small><strong class="ng-text">${ng}</strong><small>${percent(ng)}</small></div>
+    <div class="summary-ng"><small>% NG</small><strong class="ng-text">${percent(ng)}</strong><small>NG / Total</small></div>
    </div>
    <p class="reference-report-summary-text">สรุปผลตรวจ ${total} คัน · OK ${ok} คัน · NG ${ng} คัน (${percent(ng)})${missing?' · อยู่ระหว่างตรวจ '+missing+' คัน':''}</p>
   </section>
