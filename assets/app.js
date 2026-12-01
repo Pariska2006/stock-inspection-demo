@@ -453,7 +453,7 @@ function renderJobTeam(job){
   if(!teamSelfAttempted.has(key)){teamSelfAttempted.add(key);Promise.resolve().then(()=>ensureSelfTeam(job.id,key));}
  }
  return '<section class="panel job-team-panel"><div class="panel-head"><h2>'+icon('users')+' ทีมตรวจงานนี้</h2><span class="muted">'+(assigned.length+Number(self))+' คน</span></div>'+
- (active||self?'<p class="hint">'+icon(self?'check':'clock')+' '+(self?'คุณเข้าร่วมทีมแล้ว (อัตโนมัติ)':'กำลังตรวจสอบการเข้าร่วมทีมของคุณ')+'</p>':'')+
+ (active||self?'<div class="team-select-list"><label class="team-choice">'+memberAvatar(app.members.find(p=>p.userId===myId)||{fullName:memberName()||'คุณ'})+'<span>'+html(memberName()||'คุณ')+(self?'':' <small class="muted">กำลังยืนยันสมาชิก</small>')+'</span><input type="checkbox" checked disabled aria-label="สมาชิกบัญชีปัจจุบัน ไม่สามารถนำออกได้"></label></div>':'')+
  (assigned.length?'<div class="job-team-list">'+assigned.map(p=>'<span class="team-person">'+memberAvatar(p)+'<span>'+html(p.fullName)+'</span></span>').join('')+'</div>':'')+picker+'</section>';
 }
 async function ensureSelfTeam(jobId,key){
