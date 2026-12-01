@@ -176,8 +176,7 @@ async function download(data){
    (data.pending?' · อยู่ระหว่างตรวจ '+data.pending+' คัน':''),fontSize:8,color:DARK,margin:[0,6,0,6]},
   {columns:[
    {width:'*',stack:[{text:'Inspector / ผู้ตรวจ',fontSize:8,color:MUTED},{text:str(data.inspector),bold:true,fontSize:9}]},
-   {width:'*',stack:[{text:'Report Generated',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]},
-   {width:'*',stack:[{text:'Review / Approval',fontSize:8,color:MUTED},{text:'________________________',fontSize:9}]}
+   {width:'*',stack:[{text:'Report Generated',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]}
   ],margin:[0,1,0,3]}
  ];
  const definition={
