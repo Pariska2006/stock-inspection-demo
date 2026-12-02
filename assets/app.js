@@ -972,7 +972,7 @@ function reportDocument(job) {
  const percent=n=>total?(n*100/total).toFixed(1)+'%':'0.0%';
  const dates=records.map(r=>dateValue(r.checkedAt)).filter(Boolean).sort();
  const period=dates.length?niceDate(dates[0])+(dates[0]!==dates[dates.length-1]?' – '+niceDate(dates[dates.length-1]):''):'—';
- const inspectors=[...new Set(records.map(r=>text(r.inspector||r.checkedBy)).filter(Boolean))].join(', ')||'—';
+ const inspectors=jobInspectors(job).join(', ')||'—';
  const criteria=DOMAIN.criteria(job);
  const maxShown=10;
  // Prioritize NG examples, then fill remaining rows with OK vehicles. The
@@ -1011,7 +1011,7 @@ function reportDocument(job) {
    <div class="reference-report-info">
     <div><small>Problem / ชื่อปัญหา</small><strong>${html(job.title)}</strong></div>
     <div><small>Product</small><strong>${html(product)}</strong></div>
-    <div><small>Checking Date</small><strong>${html(period)}</strong></div>
+    <div class="report-checking-date"><small>Checking Date / วันที่ตรวจสอบ</small><strong>${html(period)}</strong></div>
     <div class="report-location"><small><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg> Checking Location</small><strong>${html(job.inspectionLocation||'—')}</strong></div>
     <div><small>Model</small><strong>${html(models)}</strong></div>
     <div><small>DocNo2</small><strong>${html(job.docNo2||'—')}</strong></div>
@@ -1036,7 +1036,7 @@ function reportDocument(job) {
    </div>
    <p class="reference-report-summary-text">สรุปผลตรวจ ${total} คัน · OK ${ok} คัน · NG ${ng} คัน (${percent(ng)})${missing?' · อยู่ระหว่างตรวจ '+missing+' คัน':''}</p></div></div>
   </section>
-  <section class="reference-report-approval"><div><small>Inspector / ผู้ตรวจ</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated</small><strong>${html(made)}</strong></div></section>
+  <section class="reference-report-approval report-inspector-footer"><div><small>Inspector / ผู้ตรวจสอบ (${jobInspectors(job).length} คน)</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated / วันที่ออกรายงาน</small><strong>${html(made)}</strong></div></section>
   <footer class="reference-report-footer"><span>KUBOTA · STOCK INSPECTION</span><span>${html(job.id)}</span></footer>
  </article>`;
 }
@@ -1138,7 +1138,7 @@ async function exportReportPdfCore(jobId) {
   date:dates.length?niceDate(dates[0])+(dates[0]!==dates[dates.length-1]?' – '+niceDate(dates[dates.length-1]):''):'—',
   method:job.checkingMethod,criteriaItems:criteria.map(c=>({slot:c.slot,label:c.label})),criteria:criteria.map((x,i)=>(i+1)+'. '+x.label).join(' | '),
   total:summary.total,ok:summary.OK,ng:summary.NG,pending:summary.pending,
-  inspector:[...new Set(records.map(r=>text(r.inspector||r.checkedBy)).filter(Boolean))].join(', ')||'—',
+  inspector:jobInspectors(job).join(', ')||'—',
   generated:new Intl.DateTimeFormat('th-TH',{timeZone:TIME_ZONE,dateStyle:'medium',timeStyle:'short'}).format(new Date()),
   logo:'assets/kubota.png',okPhoto:safeLink(job.okPictureUrl),ngPhoto:safeLink(job.ngPictureUrl),
   controlLevel:job.controlLevel,problemType:job.problemType,criterionCounts:Array.from({length:4},(_,i)=>{const c=criteria.find(x=>x.slot===i+1);return ['OK','NG'].map(v=>c?records.filter(r=>DOMAIN.criterionValue(r,c).result===v).length:0)}),
