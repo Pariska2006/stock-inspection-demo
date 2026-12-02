@@ -2350,21 +2350,42 @@ async function finishJob() {
   });
 }
 
+async function openStartedMyJob(job) {
+ const epoch=sessionEpoch,myId=text(app.line?.userId);
+ if(job.status!=='progress')return false;
+ if(myId&&!teamIds(job).includes(myId)&&!MOCK){
+  try{
+   const data=await teamRequest({action:'assign',jobKey:job.id,memberId:myId,enabled:true},30000);
+   if(epoch!==sessionEpoch)return false;
+   if(data.status!=='OK'||!Array.isArray(data.assignments))throw Error('Team assignment failed');
+   app.teamAssignments=data.assignments;app.teamReady=true;
+  }catch(error){console.warn('Self assignment after job start failed',error);}
+ }
+ if(epoch!==sessionEpoch)return false;
+ if(!myJobs().some(item=>item.id===job.id)){
+  selectJob(job.id,'jobs');
+  showFeedback('เริ่มงานแล้ว แต่ยังไม่ยืนยันสมาชิกทีมตรวจ กรุณารีเฟรชงาน','warning');
+  return false;
+ }
+ app.search='';app.claimFilter='';app.group='';app.modelFilter='';
+ app.detailOrigin='home';app.editJob=false;
+ navigate('home',true);
+ showFeedback('เริ่มงานแล้ว · เพิ่มในงานของฉันเรียบร้อย','success');
+ return true;
+}
+
 async function startSavedJob(job) {
-  if (app.page !== 'jobdetail' || app.selected !== job.id) selectJob(job.id, 'jobs');
-  app.detailOrigin = 'jobs';
-  if (job.status === 'progress') {
-    showFeedback('พร้อมบันทึกผลตรวจ', 'success');
-    return;
-  }
-  if (job.status !== 'new') return;
-  try {
-    await trackWrite(jobScope(job), 'selectJob', jobData(job),
-      () => current => current.id === job.id && current.status === 'progress',
-      () => showFeedback('เริ่มงานแล้ว · พร้อมบันทึกผลตรวจ', 'success'));
-  } catch {
-    showFeedback('บันทึกวิธีและเกณฑ์ตรวจแล้ว กดตั้งค่าก่อนเริ่มตรวจเพื่อลองเริ่มงานอีกครั้ง', 'warning');
-  }
+ if(app.page!=='jobdetail'||app.selected!==job.id)selectJob(job.id,'jobs');
+ if(job.status==='progress')return openStartedMyJob(job);
+ if(job.status!=='new')return false;
+ try{
+  return await trackWrite(jobScope(job),'selectJob',jobData(job),
+   ()=>current=>current.id===job.id&&current.status==='progress',
+   current=>openStartedMyJob(current));
+ }catch(error){
+  showFeedback('บันทึกวิธีและเกณฑ์ตรวจแล้ว แต่ยังเริ่มงานไม่สำเร็จ กรุณาตรวจสอบผลบันทึกก่อนลองใหม่','warning');
+  return false;
+ }
 }
 
 async function submitJob(event) {
@@ -2433,9 +2454,11 @@ async function submitJob(event) {
         () => current => persistedJobUpdateMatches(current, payload),
         async current => {
           if (app.page === 'jobform') navigate('jobdetail', true);
-          if (photoFiles.length) await uploadSavedPhotos(photoFiles, current, '', current.sharePointItemId);
-          else showFeedback('บันทึกรายละเอียดงานแล้ว', 'success');
-          if (starting) await startSavedJob(current);
+          if (starting) {
+            await startSavedJob(current);
+            if(photoFiles.length)await uploadSavedPhotos(photoFiles,current,'',current.sharePointItemId);
+          } else if(photoFiles.length)await uploadSavedPhotos(photoFiles,current,'',current.sharePointItemId);
+          else showFeedback('บันทึกรายละเอียดงานแล้ว','success');
         });
       return;
     }
@@ -2444,8 +2467,8 @@ async function submitJob(event) {
       const request = text(response.requestId);
       return !!request && [current.id, current.importKey].some(key => text(key).endsWith(request)) && matchDetails(current);
     }, async current => {
-      if (photoFiles.length) await uploadSavedPhotos(photoFiles, current, '', current.sharePointItemId);
       await startSavedJob(current);
+      if(photoFiles.length)await uploadSavedPhotos(photoFiles,current,'',current.sharePointItemId);
     });
   });
 }
@@ -3066,8 +3089,9 @@ function restorePending() {
     for (const descriptor of stored) {
       if (!descriptor.scope || !descriptor.action || !descriptor.payload || !descriptor.clientRequestId) continue;
       app.pending.set(descriptor.scope, { descriptor, matches: job => operationMatches(descriptor, job),
-        onSaved: job => {
-          if (descriptor.action === 'archiveJob') {
+        onSaved: async job => {
+          if(descriptor.action==='selectJob'){await openStartedMyJob(job);}
+          else if (descriptor.action === 'archiveJob') {
             app.selected='';app.reportJob='';app.editJob=false;navigate('jobs',true);
             showFeedback('นำงานออกจากหน้ารายการแล้ว และยังเก็บข้อมูลเดิมไว้','success');
           } else if (descriptor.action === 'deleteJob') {
