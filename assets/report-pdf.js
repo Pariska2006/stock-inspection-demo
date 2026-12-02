@@ -114,7 +114,7 @@ async function download(data){
  const detailCols=[
   {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title),locationInfo(data.location)]},
   {width:'*',stack:[info('Product',data.product),info('Model',data.model)]},
-  {width:'*',stack:[info('Checking Date',data.date),info('DocNo2',data.docNo2)]}
+  {width:'*',stack:[info('Checking Date / วันที่ตรวจสอบ',data.date),info('DocNo2',data.docNo2)]}
  ];
  const content=[
   {columns:[logo?{image:logo,width:90}:{text:'KUBOTA',bold:true,fontSize:21,color:'#00a58e'},
@@ -183,8 +183,8 @@ async function download(data){
    (data.pending?' · อยู่ระหว่างตรวจ '+data.pending+' คัน':''),fontSize:8,color:DARK,margin:[0,6,0,6]},
   ]}],columnGap:7},
   {columns:[
-   {width:'*',stack:[{text:'Inspector / ผู้ตรวจ',fontSize:8,color:MUTED},{text:str(data.inspector),bold:true,fontSize:9}]},
-   {width:'*',stack:[{text:'Report Generated',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]}
+   {width:'*',stack:[{text:'Inspector / ผู้ตรวจสอบ',fontSize:8,bold:true,color:DARK},{text:str(data.inspector),bold:true,fontSize:9,margin:[0,3,0,0]}]},
+   {width:'*',stack:[{text:'Report Generated / วันที่ออกรายงาน',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]}
   ],margin:[0,1,0,3]}
  ];
  const definition={
