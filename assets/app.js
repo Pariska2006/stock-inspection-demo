@@ -1004,17 +1004,16 @@ function reportDocument(job) {
  return `<article class="one-page-report reference-report">
   <header class="reference-report-header">
    <div class="reference-report-brand"><img src="assets/kubota.png" alt="Kubota"><div style="min-width:0;flex:0 1 260px;text-align:right"><span style="display:block;font-size:8px;margin-bottom:4px">QUALITY ASSURANCE / STOCK INSPECTION</span><table aria-label="Approval signatures" style="width:260px;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 0 auto;break-inside:avoid;color:#173c29"><tbody><tr><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td></tr><tr><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Dept MGR</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Asst MGR</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Engineer</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Foreman</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Inspector</td></tr></tbody></table></div></div>
-   <div class="reference-report-heading"><div><h1>Confirm Tractor in Stock Report</h1><p>รายงานสรุปผลการตรวจสต็อก · STOCK INSPECTION SUMMARY</p></div><div class="reference-report-count"><small>INSPECTION</small><b>${total}</b><small>UNITS</small></div></div>
+   <div class="reference-report-heading"><div><h1>Confirm Tractor in Stock Report</h1><p>รายงานสรุปผลการตรวจสต็อก · STOCK INSPECTION SUMMARY</p></div></div>
 
   </header>
-  <section class="reference-report-section"><h2>ข้อมูลปัญหา</h2>
-   <div class="reference-report-info">
-    <div><small>Problem / ชื่อปัญหา</small><strong>${html(job.title)}</strong></div>
+  <section class="reference-report-section report-problem-section"><div class="report-problem-line"><b>ปัญหา</b> ${html(job.title)}</div>
+   <div class="report-meta-row"><div class="reference-report-info report-meta-grid">
     <div><small>Product</small><strong>${html(product)}</strong></div>
     <div class="report-checking-date"><small>Checking Date / วันที่ตรวจสอบ</small><strong>${html(period)}</strong></div>
     <div><small>Model</small><strong>${html(models)}</strong></div>
     <div><small>DocNo2</small><strong>${html(job.docNo2||'—')}</strong></div>
-   </div>
+   </div><div class="reference-report-count report-count-inline"><small>INSPECTION</small><div><b>${total}</b> <small>UNITS</small></div></div></div>
   </section>
   <section class="reference-report-section"><h2>รูปตัวอย่างและวิธีการตรวจสอบ</h2>
    <div class="reference-report-images criteria-alongside">${reference.map(refPhoto).join('')}<div class="report-criteria-side"><small>Acceptance Criteria<span>เกณฑ์การตรวจสอบ</span></small>${criteria.length?criteria.map(c=>'<div class="report-criterion-row"><b>Result '+c.slot+'</b><p>'+html(c.label)+'</p></div>').join(''):'<p>—</p>'}</div></div>
