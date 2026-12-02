@@ -50,12 +50,12 @@ function locationInfo(value){
 }
 function metric(label,value,sub,color){
  return {stack:[{text:label,fontSize:8,color:MUTED,alignment:'center'},
- {text:str(value),fontSize:17,bold:true,color:color||DARK,alignment:'center',margin:[0,1,0,1]},
+ {text:str(value),fontSize:13,bold:true,color:color||DARK,alignment:'center',margin:[0,1,0,1]},
  {text:str(sub),fontSize:7.5,color:MUTED,alignment:'center'}],fillColor:'#f5faf6',margin:[2,4,2,4]};
 }
 function imageCell(label,image){
  // Border, pale header, and a fixed image area match the website preview.
- const picture=image?{image,fit:[212,76],alignment:'center',margin:[0,5,0,1]}:
+ const picture=image?{image,fit:[150,95],alignment:'center',margin:[0,5,0,1]}:
   {text:'ไม่มีรูปอ้างอิง',fontSize:8,color:MUTED,alignment:'center',margin:[0,32,0,0]};
  return {table:{widths:['*'],body:[
   [{text:label,bold:true,fontSize:8,color:label.startsWith('NG')?'#b42333':GREEN,fillColor:label.startsWith('NG')?'#fde8e7':'#e4f4e8',margin:[6,4,3,3]}],
@@ -79,8 +79,8 @@ function resultCell(value){
  }),...(value==='NG'?{fillColor:'#fde8e7'}:value==='OK'?{fillColor:'#e4f4e8'}:{})};
 }
 function tableRows(data){
- const head=['#','Date','Model','Serial Number','Lot No.','1','2','3','4','Result'];
- const aligned=new Set([0,5,6,7,8,9]);
+ const head=['#','Date (วันที่)','Model','Serial Number','1','2','3','4','Result'];
+ const aligned=new Set([0,4,5,6,7,8]);
  const header=head.map((label,i)=>({
   text:label,fontSize:7.3,bold:true,color:'#255b39',
   fillColor:'#eaf4ee',alignment:aligned.has(i)?'center':'left',
@@ -91,9 +91,8 @@ function tableRows(data){
   bodyCell(record.date,{fontSize:7.5,noWrap:true}),
   bodyCell(record.model,{fontSize:7.5}),
   bodyCell(record.serial,{fontSize:7.6,bold:true}),
-  bodyCell(record.lot,{fontSize:7.4}),
   ...[0,1,2,3].map(i=>bodyCell(cleanResult(record.results?.[i]),{align:'center',color:DARK,noWrap:true,fontSize:8})),
-  resultCell(record.overall)
+  bodyCell(record.overall,{align:'center',noWrap:true,fontSize:8})
  ])];
 }
 async function download(data){
@@ -114,7 +113,7 @@ async function download(data){
  const detailCols=[
   {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title),locationInfo(data.location)]},
   {width:'*',stack:[info('Product',data.product),info('Model',data.model)]},
-  {width:'*',stack:[info('Claim Type',data.claimType),info('DocNo2',data.docNo2)]}
+  {width:'*',stack:[info('Checking Date / วันที่ตรวจสอบ',data.date),info('DocNo2',data.docNo2)]}
  ];
  const content=[
   {columns:[logo?{image:logo,width:90}:{text:'KUBOTA',bold:true,fontSize:21,color:'#00a58e'},
@@ -138,48 +137,53 @@ async function download(data){
   section('02','รูปตัวอย่างและวิธีการตรวจสอบ'),
   {columns:[
    {width:'*',...imageCell('OK REFERENCE',okPhoto)},
-   {width:'*',...imageCell('NG REFERENCE',ngPhoto)}
+   {width:'*',...imageCell('NG REFERENCE',ngPhoto)},
+   {width:'*',stack:[{text:'Acceptance Criteria',bold:true,fontSize:8,fillColor:'#eeeeee',margin:[0,0,0,4]},...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>({stack:[{text:'Result '+c.slot,bold:true,fontSize:8},{text:str(c.label),fontSize:8}],margin:[0,0,0,4]})):[{text:str(data.criteria),fontSize:8}])]}
   ],columnGap:9,margin:[0,0,0,3]},
   {columns:[
    {width:'*',stack:[
     {text:'Checking Method',fontSize:8,color:MUTED,margin:[0,0,0,2]},
     {text:str(data.method),fontSize:9,color:DARK}
-   ]},
-   {width:'*',stack:[
-    {text:'Acceptance Criteria',fontSize:8,color:MUTED,margin:[0,0,0,2]},
-    {text:str(data.criteria),fontSize:9,color:DARK}
    ]}
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
+  {columns:[{width:65,stack:[locationInfo(data.location),
+  {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#d92d20"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="white">S</text></svg>',width:27,alignment:'center'},
+  {text:'Control S: '+(data.controlLevel==='S'?'S':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},
+  {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="14" fill="white" stroke="black" stroke-width="2"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold">A</text></svg>',width:27,alignment:'center'},
+  {text:'Control A: '+(data.controlLevel==='A'?'A':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},info('Type of Problem',data.problemType)]},{width:'*',stack:[
   {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,
-   widths:[18,62,55,132,34,27,27,27,27,38],body:tableRows(data)},
+   widths:[12,57,44,'*',18,18,18,18,26],body:tableRows(data)},
    layout:{
     hLineColor:()=>BORDER,vLineColor:()=>BORDER,
     hLineWidth:()=>0.55,vLineWidth:()=>0.55,
-    paddingLeft:()=>4,paddingRight:()=>4,
-    paddingTop:()=>5,paddingBottom:()=>5
+    paddingLeft:()=>2,paddingRight:()=>2,
+    paddingTop:()=>3,paddingBottom:()=>3
    }},
   {text:'แสดง '+data.rows.length+' จาก '+total+' คัน · ยอดรวมคำนวณจากข้อมูลรถทั้งหมด',fontSize:7.5,color:MUTED,margin:[0,4,0,5]},
-  {table:{widths:['*','*','*','*'],body:[[
+  {columns:(data.criterionCounts||[]).flatMap((pair,i)=>pair.map((n,j)=>({width:'*',stack:[{text:'R'+(i+1)+' '+(j?'NG':'OK'),fontSize:6,alignment:'center'},{text:String(n),fontSize:10,bold:true,color:j?'#b42333':GREEN,alignment:'center'}]}))),margin:[0,2,0,4]},
+  {table:{widths:['*','*','*','*','*'],body:[[
    {stack:[{text:'TOTAL',fontSize:8,color:MUTED,alignment:'center'},
-           {text:String(total),fontSize:17,bold:true,color:DARK,alignment:'center'},
+           {text:String(total),fontSize:13,bold:true,color:DARK,alignment:'center'},
            {text:'Units',fontSize:7,color:MUTED,alignment:'center'}],fillColor:'#f8fbf9'},
    {stack:[{text:'OK',fontSize:8,color:MUTED,alignment:'center'},
-           {text:String(data.ok),fontSize:17,bold:true,color:GREEN,alignment:'center'},
+           {text:String(data.ok),fontSize:13,bold:true,color:GREEN,alignment:'center'},
            {text:pct(data.ok,total),fontSize:7,color:GREEN,alignment:'center'}],fillColor:'#e4f4e8'},
    {stack:[{text:'NG',fontSize:8,color:MUTED,alignment:'center'},
-           {text:String(data.ng),fontSize:17,bold:true,color:'#bd2433',alignment:'center'},
+           {text:String(data.ng),fontSize:13,bold:true,color:'#bd2433',alignment:'center'},
            {text:pct(data.ng,total),fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'},
+   {stack:[{text:'% OK',fontSize:8,color:MUTED,alignment:'center'},{text:pct(data.ok,total),fontSize:14,bold:true,color:GREEN,alignment:'center'}],fillColor:'#e4f4e8'},
    {stack:[{text:'% NG',fontSize:8,color:MUTED,alignment:'center'},
-           {text:pct(data.ng,total),fontSize:17,bold:true,color:'#bd2433',alignment:'center'},
+           {text:pct(data.ng,total),fontSize:13,bold:true,color:'#bd2433',alignment:'center'},
            {text:'NG / Total',fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'}
   ]]},layout:{hLineColor:()=>BORDER,vLineColor:()=>BORDER,
        paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>6,paddingBottom:()=>6}},
   {text:'สรุปผลตรวจ '+total+' คัน · OK '+data.ok+' คัน · NG '+data.ng+' คัน ('+pct(data.ng,total)+')'+
    (data.pending?' · อยู่ระหว่างตรวจ '+data.pending+' คัน':''),fontSize:8,color:DARK,margin:[0,6,0,6]},
+  ]}],columnGap:7},
   {columns:[
-   {width:'*',stack:[{text:'Inspector / ผู้ตรวจ',fontSize:8,color:MUTED},{text:str(data.inspector),bold:true,fontSize:9}]},
-   {width:'*',stack:[{text:'Report Generated',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]}
+   {width:'*',stack:[{text:'Inspector / ผู้ตรวจสอบ',fontSize:8,bold:true,color:DARK},{text:str(data.inspector),bold:true,fontSize:9,margin:[0,3,0,0]}]},
+   {width:'*',stack:[{text:'Report Generated / วันที่ออกรายงาน',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]}
   ],margin:[0,1,0,3]}
  ];
  const definition={

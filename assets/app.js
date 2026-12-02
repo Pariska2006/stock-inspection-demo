@@ -720,7 +720,7 @@ function jobCard(job) {
   return `<article class="job-entry${active ? ' active-work' : ''}${app.stars.has(job.id) && active ? ' starred' : ''}">
     <button class="job-tile" type="button" data-job="${html(job.id)}">
       <span class="tile-top"><span class="tile-model">${html(groupLabel(job))}</span>${active ? '' : statusBadge(job.status)}</span>
-      <span class="tile-title">${html(job.title)}</span>
+      <span class="tile-title">${html(job.title)}</span><span class="tile-desc">${jobClassification(job)}</span>
       <span class="tile-desc">${html([job.claimCategory, 'DocNo2: '+(job.docNo2||'—')].filter(Boolean).join(' · '))}</span>
       ${active ? `<span class="tile-meta"><span>ตรวจแล้ว <strong>${progress}</strong> คัน</span>
         ${pending ? `<span class="pending-count">กำลังดำเนินการ ${pending} คัน</span>` : ''}</span>` : ''}
@@ -737,7 +737,7 @@ function filterJobs(jobs) {
   return jobs.filter(job => (!app.group || selectedProducts(job).includes(app.group)) &&
     (!app.claimFilter || job.claimCategory === app.claimFilter) && (app.page === 'jobs' || !app.modelFilter || selectedModels(job).includes(app.modelFilter)) &&
     (!app.jobState || job.status === app.jobState) &&
-    [job.title, job.id, groupLabel(job), job.docNo2, job.detail, job.claimCategory, ...liveRecords(job).map(record => record.serial)].join(' ').toLowerCase().includes(query));
+    [job.title, job.id, groupLabel(job), job.docNo2, job.detail, job.claimCategory, job.controlLevel, job.problemType, job.inspectionLocation, ...liveRecords(job).map(record => record.serial)].join(' ').toLowerCase().includes(query));
 }
 function syncSearch(prefix) {
   const source = app.jobs;
@@ -803,7 +803,7 @@ function renderChoose() {
   const query = app.search.trim().toLowerCase();
   const filtered = jobs.filter(job => (!app.modelFilter || selectedModels(job).includes(app.modelFilter)) && (!app.group || selectedProducts(job).includes(app.group)) &&
     (!app.claimFilter || job.claimCategory === app.claimFilter) &&
-    [job.title, job.id, groupLabel(job), job.docNo2, job.detail, job.claimCategory, ...liveRecords(job).map(record => record.serial)].join(' ').toLowerCase().includes(query));
+    [job.title, job.id, groupLabel(job), job.docNo2, job.detail, job.claimCategory, job.controlLevel, job.problemType, job.inspectionLocation, ...liveRecords(job).map(record => record.serial)].join(' ').toLowerCase().includes(query));
   $('chooseCount').textContent = app.loaded ? `${filtered.length} งานรอเริ่มตรวจ` : '';
   $('chooseGrid').innerHTML = filtered.length ? filtered.map(jobCard).join('') : blank('ไม่พบงานรอเริ่มตรวจที่ตรงกับตัวกรอง');
 }
@@ -972,9 +972,9 @@ function reportDocument(job) {
  const percent=n=>total?(n*100/total).toFixed(1)+'%':'0.0%';
  const dates=records.map(r=>dateValue(r.checkedAt)).filter(Boolean).sort();
  const period=dates.length?niceDate(dates[0])+(dates[0]!==dates[dates.length-1]?' – '+niceDate(dates[dates.length-1]):''):'—';
- const inspectors=[...new Set(records.map(r=>text(r.inspector||r.checkedBy)).filter(Boolean))].join(', ')||'—';
+ const inspectors=jobInspectors(job).join(', ')||'—';
  const criteria=DOMAIN.criteria(job);
- const maxShown=8;
+ const maxShown=10;
  // Prioritize NG examples, then fill remaining rows with OK vehicles. The
  // headline totals still use ALL saved records.
  const sampleRecords=[...records].sort((a,b)=>{
@@ -990,12 +990,12 @@ function reportDocument(job) {
    }).join('');
    const overall=vehicleInspection(job,record).status;
    const overallLabel=overall==='pending'?'ยังไม่ครบ':overall;
-   return `<tr><td>${index+1}</td><td>${html(niceDate(dateValue(record.checkedAt))||'—')}</td><td>${html(record.model||job.model||'—')}</td><td class="serial-cell">${html(record.serial||'—')}</td><td>${html(record.lotNo||'—')}</td>${resultCells}<td class="report-overall ${overall==='NG'?'ng':overall==='OK'?'ok':'pending'}">${overallLabel}</td></tr>`;
+   return `<tr><td>${index+1}</td><td class="report-row-date">${html(niceDate(dateValue(record.checkedAt))||'—')}</td><td>${html(record.model||job.model||'—')}</td><td class="serial-cell">${html(record.serial||'—')}</td>${resultCells}<td class="report-overall ${overall==='NG'?'ng':overall==='OK'?'ok':'pending'}">${overallLabel}</td></tr>`;
  }).join('');
  const remaining=Math.max(0,records.length-sampleRecords.length);
  const reference=[['OK REFERENCE',safeLink(job.okPictureUrl)],['NG REFERENCE',safeLink(job.ngPictureUrl)]];
  const checkingMethod=text(job.checkingMethod);
- const issueType=text(job.claimCategory||job.claimType||'—');
+ const issueType=text(job.problemType||'—');
  const product=selectedProducts(job).join(', ')||job.product||'—';
  const models=selectedModels(job).join(', ')||job.model||'—';
  const made=new Intl.DateTimeFormat('th-TH',{timeZone:TIME_ZONE,dateStyle:'medium',timeStyle:'short'}).format(new Date());
@@ -1011,32 +1011,32 @@ function reportDocument(job) {
    <div class="reference-report-info">
     <div><small>Problem / ชื่อปัญหา</small><strong>${html(job.title)}</strong></div>
     <div><small>Product</small><strong>${html(product)}</strong></div>
-    <div><small>Claim Type</small><strong>${html(issueType)}</strong></div>
+    <div class="report-checking-date"><small>Checking Date / วันที่ตรวจสอบ</small><strong>${html(period)}</strong></div>
     <div class="report-location"><small><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg> Checking Location</small><strong>${html(job.inspectionLocation||'—')}</strong></div>
     <div><small>Model</small><strong>${html(models)}</strong></div>
     <div><small>DocNo2</small><strong>${html(job.docNo2||'—')}</strong></div>
    </div>
   </section>
   <section class="reference-report-section"><h2>รูปตัวอย่างและวิธีการตรวจสอบ</h2>
-   <div class="reference-report-images">${reference.map(refPhoto).join('')}</div>
+   <div class="reference-report-images criteria-alongside">${reference.map(refPhoto).join('')}<div class="report-criteria-side"><small>Acceptance Criteria</small>${criteria.length?criteria.map(c=>'<div><b>Result '+c.slot+'</b><p>'+html(c.label)+'</p></div>').join(''):'<p>—</p>'}</div></div>
    <div class="reference-report-method"><small>Checking Method</small><p>${html(checkingMethod||'—')}</p></div>
-   <div class="reference-report-method"><small>Acceptance Criteria</small><p>${html(criteria.map((c,i)=>(i+1)+'. '+c.label).join('  |  ')||'—')}</p></div>
+   
   </section>
   <section class="reference-report-section reference-report-results"><h2>ผลการตรวจสต็อก</h2>
-   <div class="reference-report-table-wrap"><table class="reference-report-vehicles">
-    <thead><tr><th>#</th><th>Date</th><th>Model</th><th>Serial Number</th><th>Lot No.</th><th>Result 1</th><th>Result 2</th><th>Result 3</th><th>Result 4</th><th>ผลรวม</th></tr></thead>
-    <tbody>${reportRows||'<tr><td colspan="10">ไม่มีข้อมูลรถที่บันทึก</td></tr>'}</tbody>
+   <div class="classic-report-body"><aside class="classic-report-side"><div>📍<small>สถานที่ตรวจสอบ</small><b>${html(job.inspectionLocation||'—')}</b></div><div><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
+    <thead><tr><th>#</th><th>Date (วันที่)</th><th>Model</th><th>Serial Number</th><th>Result 1</th><th>Result 2</th><th>Result 3</th><th>Result 4</th><th>ผลรวม</th></tr></thead>
+    <tbody>${reportRows||'<tr><td colspan="9">ไม่มีข้อมูลรถที่บันทึก</td></tr>'}</tbody>
    </table></div>
    <p class="reference-report-sample-note">แสดง ${sampleRecords.length} จาก ${records.length} คัน${remaining?' · เลือกแสดงรถที่พบ NG ก่อน และตัวอย่างรถ OK · ไม่แสดงอีก '+remaining+' คันเพื่อให้รายงานอยู่ในหน้าเดียว':''} · ยอดสรุปด้านล่างคำนวณจากรถทั้งหมด</p>
-   <div class="reference-report-summary">
+   <div class="criterion-counts">${Array.from({length:4},(_,i)=>{const c=criteria.find(x=>x.slot===i+1);return ['OK','NG'].map(v=>'<div><small>Result '+(i+1)+' - '+v+'</small><b class="'+(v==='OK'?'ok-text':'ng-text')+'">'+(c?records.filter(r=>DOMAIN.criterionValue(r,c).result===v).length:0)+'</b></div>').join('')}).join('')}</div><div class="reference-report-summary">
     <div><small>TOTAL</small><strong>${total}</strong><small>Units</small></div>
     <div class="summary-ok"><small>OK</small><strong class="ok-text">${ok}</strong><small>${percent(ok)}</small></div>
     <div class="summary-ng"><small>NG</small><strong class="ng-text">${ng}</strong><small>${percent(ng)}</small></div>
-    <div class="summary-ng"><small>% NG</small><strong class="ng-text">${percent(ng)}</strong><small>NG / Total</small></div>
+    <div class="summary-ok"><small>% OK</small><strong class="ok-text">${percent(ok)}</strong></div><div class="summary-ng"><small>% NG</small><strong class="ng-text">${percent(ng)}</strong><small>NG / Total</small></div>
    </div>
-   <p class="reference-report-summary-text">สรุปผลตรวจ ${total} คัน · OK ${ok} คัน · NG ${ng} คัน (${percent(ng)})${missing?' · อยู่ระหว่างตรวจ '+missing+' คัน':''}</p>
+   <p class="reference-report-summary-text">สรุปผลตรวจ ${total} คัน · OK ${ok} คัน · NG ${ng} คัน (${percent(ng)})${missing?' · อยู่ระหว่างตรวจ '+missing+' คัน':''}</p></div></div>
   </section>
-  <section class="reference-report-approval"><div><small>Inspector / ผู้ตรวจ</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated</small><strong>${html(made)}</strong></div></section>
+  <section class="reference-report-approval report-inspector-footer"><div><small>Inspector / ผู้ตรวจสอบ (${jobInspectors(job).length} คน)</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated / วันที่ออกรายงาน</small><strong>${html(made)}</strong></div></section>
   <footer class="reference-report-footer"><span>KUBOTA · STOCK INSPECTION</span><span>${html(job.id)}</span></footer>
  </article>`;
 }
@@ -1136,12 +1136,13 @@ async function exportReportPdfCore(jobId) {
   model:selectedModels(job).join(', ')||job.model,
   location:job.inspectionLocation,
   date:dates.length?niceDate(dates[0])+(dates[0]!==dates[dates.length-1]?' – '+niceDate(dates[dates.length-1]):''):'—',
-  method:job.checkingMethod,criteria:criteria.map((x,i)=>(i+1)+'. '+x.label).join(' | '),
+  method:job.checkingMethod,criteriaItems:criteria.map(c=>({slot:c.slot,label:c.label})),criteria:criteria.map((x,i)=>(i+1)+'. '+x.label).join(' | '),
   total:summary.total,ok:summary.OK,ng:summary.NG,pending:summary.pending,
-  inspector:[...new Set(records.map(r=>text(r.inspector||r.checkedBy)).filter(Boolean))].join(', ')||'—',
+  inspector:jobInspectors(job).join(', ')||'—',
   generated:new Intl.DateTimeFormat('th-TH',{timeZone:TIME_ZONE,dateStyle:'medium',timeStyle:'short'}).format(new Date()),
   logo:'assets/kubota.png',okPhoto:safeLink(job.okPictureUrl),ngPhoto:safeLink(job.ngPictureUrl),
-  rows:sorted.slice(0,8).map(record=>{
+  controlLevel:job.controlLevel,problemType:job.problemType,criterionCounts:Array.from({length:4},(_,i)=>{const c=criteria.find(x=>x.slot===i+1);return ['OK','NG'].map(v=>c?records.filter(r=>DOMAIN.criterionValue(r,c).result===v).length:0)}),
+  rows:sorted.slice(0,10).map(record=>{
    const status=vehicleInspection(job,record).status;
    return {date:niceDate(dateValue(record.checkedAt))||'—',model:record.model||job.model,
     serial:record.serial,lot:record.lotNo,
@@ -1490,7 +1491,7 @@ function renderDetail() {
     </div>
     ${job.detail && text(job.detail) !== job.title ? `<p class="detail-desc">${html(job.detail)}</p>` : ''}
     <div class="detail-info">
-      <div class="info"><small>ClaimType</small><span>${html(job.claimCategory || '—')}</span></div>
+      <div class="info"><small>Control / Type of Problem</small><span>${jobClassification(job)}</span></div><div class="info"><small>ClaimType</small><span>${html(job.claimCategory || '—')}</span></div>
       <div class="info"><small>เลขที่เคลม (DocNo2)</small><span>${html(job.docNo2||'—')}</span></div>
       <div class="info"><small>Product · Model</small><span>${html(groupLabel(job) || '—')}</span></div>
       ${job.inspectionLocation ? `<div class="info"><small>จุดตรวจ</small><span>${html(job.inspectionLocation)}</span></div>` : ''}
@@ -1573,6 +1574,16 @@ function criteriaEditor(job) {
       ${icon('plus')} เพิ่มเกณฑ์</button></div>`;
 }
 
+const INSPECTION_LOCATIONS=['AGLT','FGL','FI','Freezone','IDC','SKCA','TST','ลานจอด VN'];
+const PROBLEM_TYPES=['Customer Claim','AD Claim','Yard claim','MFG In-house','Stop shipment'];
+const CONTROL_LEVELS=['S','A'];
+function jobSelect(id,label,value,options,required=true){
+ const current=text(value),list=[...new Set([...options,...(current?[current]:[])])];
+ return '<div class="field"><label for="'+id+'">'+html(label)+(required?' *':'')+'</label><select class="control" id="'+id+'" '+(required?'required':'')+'><option value="">เลือก '+html(label)+'</option>'+list.map(v=>'<option value="'+html(v)+'" '+(v===current?'selected':'')+'>'+html(id==='jfControl'?'Control '+v:v)+'</option>').join('')+'</select></div>';
+}
+function jobClassification(job){
+ return '<span class="classification-badge '+(job.controlLevel==='S'?'control-s':job.controlLevel==='A'?'control-a':'')+'">'+html(job.controlLevel?'Control '+job.controlLevel:'ยังไม่ระบุ Control')+'</span> · '+html(job.problemType||'ยังไม่ระบุ Type of Problem')+' · '+html(job.inspectionLocation||'ยังไม่ระบุสถานที่');
+}
 function renderJobForm() {
   const job = app.editJob ? findJob() : null;
   if (app.editJob && !job) {
@@ -1610,7 +1621,8 @@ function renderJobForm() {
         </div>
         ${photoConnectionHint()}
         ${field('jfTarget', 'จำนวนเป้าหมาย (คัน)', job?.targetUnits ?? '', { type: 'number', max: 7 })}
-        ${field('jfLocation', 'จุดตรวจ', job?.inspectionLocation)}
+        ${jobSelect('jfLocation','สถานที่ตรวจสอบ',job?.inspectionLocation,INSPECTION_LOCATIONS)}
+         <div class="two-col">${jobSelect('jfControl','Control',job?.controlLevel,CONTROL_LEVELS)}${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}</div>
         ${area('jfMethod', 'Checking Method *', job?.checkingMethod, { required: true, max: 255, rows: 4 })}
         ${criteriaEditor(job)}
         ${area('jfNotes', 'หมายเหตุงาน', job?.notes, { max: 700 })}
@@ -1682,8 +1694,8 @@ function renderInspection() {
       ${field('insDate','วันที่ตรวจ',dateValue(record?.checkedAt)||dateValue(new Date()),{type:'date',required:true})}
     </div>
     <p class="hint">${html(app.modelMasterSource||'ยังไม่พบ Model Master · ตัวเลือกอ้างอิงจากขอบเขต Job')} · ไม่อนุมาน Model จาก PIN</p>
-    <div class="two-col location-fields">${field('insLocation','สถานที่ตรวจ (ไม่บังคับ)',record?.location||job.inspectionLocation||'',{max:160})}</div>
-    <section class="inspection-info-section method-visible"><h2>${icon('clipboard')} วิธีการตรวจ</h2><p class="inspection-intro">${html(job.checkingMethod||'ยังไม่ระบุวิธีตรวจ')}</p></section>
+    <div class="two-col location-fields">${jobSelect('insLocation','สถานที่ตรวจสอบ',record?.location||job.inspectionLocation,INSPECTION_LOCATIONS,false)}</div>
+    <p class="hint">${jobClassification(job)}</p><section class="inspection-info-section method-visible"><h2>${icon('clipboard')} วิธีการตรวจ</h2><p class="inspection-intro">${html(job.checkingMethod||'ยังไม่ระบุวิธีตรวจ')}</p></section>
     <section class="inspection-info-section criteria-visible"><h2>${icon('check')} เกณฑ์การตรวจ</h2>
     <ol>${criteria.map(c=>`<li>${html(c.label)}</li>`).join('')}</ol></section>
     <section class="inspection-reference-group"><h3>รูปอ้างอิงการตรวจ</h3>${referencePictures(job)}</section>
@@ -2230,20 +2242,20 @@ function decodeJobNotes(value) {
   const storedNotes = text(value);
   const [header, ...rest] = storedNotes.replace(/\r\n/g, '\n').split('\n\n');
   if (!header.startsWith(notesHeader + '\n')) {
-    return { storedNotes, notes: storedNotes, claimCategory: '', startedBy: '', startedAt: '', defaultInspectionModel: '' };
+    return { storedNotes, notes: storedNotes, claimCategory: '', startedBy: '', startedAt: '', defaultInspectionModel: '', controlLevel:'', problemType:'' };
   }
   const lines = header.split('\n');
   const read = label => text(lines.find(line => line.startsWith(label))?.slice(label.length));
   return {
-    storedNotes, notes: rest.join('\n\n'), claimCategory: read('ประเภทเคลม: '),
+    storedNotes, notes: rest.join('\n\n'), claimCategory: read('ประเภทเคลม: '), controlLevel: read('Control: '), problemType: read('Type of Problem: '),
     startedBy: read('ผู้เริ่มตรวจ: '), startedAt: read('เริ่มตรวจเมื่อ: '), defaultInspectionModel: read('รุ่นเริ่มต้นสำหรับตรวจ: '), manualDocNo2: read('DocNo2: ')
   };
 }
 
-function encodeJobNotes({ notes, claimCategory, startedBy, startedAt, defaultInspectionModel, manualDocNo2 }) {
+function encodeJobNotes({ notes, claimCategory, startedBy, startedAt, defaultInspectionModel, manualDocNo2, controlLevel, problemType }) {
   const fields = [
     ['ประเภทเคลม', claimCategory], ['ผู้เริ่มตรวจ', startedBy], ['เริ่มตรวจเมื่อ', startedAt],
-    ['รุ่นเริ่มต้นสำหรับตรวจ', defaultInspectionModel], ['DocNo2', manualDocNo2]
+    ['รุ่นเริ่มต้นสำหรับตรวจ', defaultInspectionModel], ['DocNo2', manualDocNo2], ['Control', controlLevel], ['Type of Problem', problemType]
   ].filter(([, value]) => text(value));
   if (!fields.length) return notes;
   const metadata = fields.map(([label, value]) => label + ': ' + text(value).replace(/[\r\n]+/g, ' '));
@@ -2378,8 +2390,12 @@ async function submitJob(event) {
   for(const key of ['okPictureUrl','ngPictureUrl','methodPictureUrl'])values[key]=job?.legacyPhotoUrls?.[key]||'';
   if (values.docNo2.length > 100) return validationError('DocNo2 ต้องไม่เกิน 100 ตัวอักษร', 'jfDocNo2');
   const notes = val('jfNotes');
+  const controlLevel=val('jfControl'),problemType=val('jfProblemType');
+  if(!CONTROL_LEVELS.includes(controlLevel))return validationError('กรุณาเลือก Control S หรือ A','jfControl');
+  if(!PROBLEM_TYPES.includes(problemType))return validationError('กรุณาเลือก Type of Problem','jfProblemType');
+  if(!INSPECTION_LOCATIONS.includes(values.inspectionLocation))return validationError('กรุณาเลือกสถานที่ตรวจสอบ','jfLocation');
   values.notes = encodeJobNotes({
-    notes, manualDocNo2: (!job || job.manualDocNo2 || !job.docNo2) ? values.docNo2 : '', claimCategory: category, startedBy: job?.startedBy || (starting ? memberName() : ''),
+    notes, controlLevel, problemType, manualDocNo2: (!job || job.manualDocNo2 || !job.docNo2) ? values.docNo2 : '', claimCategory: category, startedBy: job?.startedBy || (starting ? memberName() : ''),
     startedAt: job?.startedAt || (starting ? dateValue(new Date()) : ''),
     defaultInspectionModel: job && model !== job.model ? model : ''
   });
