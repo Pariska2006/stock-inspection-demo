@@ -1599,6 +1599,9 @@ function renderJobForm() {
     <form class="panel wide-form" id="jobForm">
       <fieldset class="form-layout" id="formFields">
         ${field('jfProblem', 'ชื่อปัญหา', job?.title, { required: true, max: 240 })}
+        <div class="section-title"><h2>ตั้งค่าการตรวจสอบ</h2></div>
+        <div class="two-col">${jobSelect('jfControl','Control S / Control A',job?.controlLevel,CONTROL_LEVELS)}${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}</div>
+        ${jobSelect('jfLocation','สถานที่ตรวจสอบ',job?.inspectionLocation,INSPECTION_LOCATIONS)}
         ${field('jfDocNo2', 'เลขที่เคลม (DocNo2)', job?.docNo2, { max: 100, placeholder: 'กรอกเลขที่เคลม (ถ้ามี)', readOnly: Boolean(job?.docNo2 && !job?.manualDocNo2) })}
         <div class="two-col">
           ${manual ? `<div class="field"><label for="jfCategory">ClaimType *</label>
@@ -1621,8 +1624,7 @@ function renderJobForm() {
         </div>
         ${photoConnectionHint()}
         ${field('jfTarget', 'จำนวนเป้าหมาย (คัน)', job?.targetUnits ?? '', { type: 'number', max: 7 })}
-        ${jobSelect('jfLocation','สถานที่ตรวจสอบ',job?.inspectionLocation,INSPECTION_LOCATIONS)}
-         <div class="two-col">${jobSelect('jfControl','Control',job?.controlLevel,CONTROL_LEVELS)}${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}</div>
+
         ${area('jfMethod', 'Checking Method *', job?.checkingMethod, { required: true, max: 255, rows: 4 })}
         ${criteriaEditor(job)}
         ${area('jfNotes', 'หมายเหตุงาน', job?.notes, { max: 700 })}
