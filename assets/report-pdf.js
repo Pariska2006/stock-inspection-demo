@@ -159,12 +159,12 @@ async function download(data){
    ]}
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
-  {columns:[{width:83,stack:[{svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#087e8b" d="M16 2a11 11 0 0 0-11 11c0 8 11 17 11 17s11-9 11-17A11 11 0 0 0 16 2z"/><circle cx="16" cy="13" r="4.5" fill="white"/></svg>',width:29,alignment:'center'},{text:'Checking Location',fontSize:7,bold:true,color:'#087e8b',alignment:'center'},{text:str(data.location),fontSize:9,bold:true,color:'#087e8b',alignment:'center',margin:[0,2,0,5]},
+  {columns:[{width:83,stack:[{svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32"><ellipse cx="16" cy="26" rx="14" ry="5" fill="#25bb73"/><path fill="#ed241b" d="M16 0a10.5 10.5 0 0 0-10.5 10.5C5.5 16 11 23 15 28a1.3 1.3 0 0 0 2 0c4-5 9.5-12 9.5-17.5A10.5 10.5 0 0 0 16 0z"/><circle cx="16" cy="10" r="4.2" fill="white"/></svg>',width:27,alignment:'center'},{text:'Checking Location',fontSize:7.5,bold:true,color:MUTED,alignment:'center'},{text:str(data.location),fontSize:10,bold:true,color:DARK,alignment:'center',margin:[0,2,0,5]},
   ...['S','A'].flatMap(c=>{const selected=data.controlLevel===c, color=selected?(c==='S'?'#c62828':'#16803c'):'#e5e7eb', ink=selected?'#ffffff':'#9ca3af';return [
    {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="'+color+'"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="'+ink+'">'+c+'</text></svg>',width:32,alignment:'center'},
-   {text:'Control '+c+(selected?' (Selected)':''),fontSize:8,bold:selected,color:selected?color:'#9ca3af',alignment:'center',margin:[0,2,0,5]}
+   {text:'Control '+c,fontSize:8,bold:selected,color:selected?color:'#9ca3af',alignment:'center',margin:[0,2,0,5]}
   ]}),
-  {text:'Type of Problem',bold:true,fontSize:8,color:DARK,alignment:'center',margin:[0,4,0,2]},{text:wrapCriteria(data.problemType),bold:true,fontSize:8.5,color:DARK,alignment:'center'}]},{width:'*',stack:[
+  {svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32"><path d="M4 2h18v25H4z" fill="#f5f5f5" stroke="#263238" stroke-width="1.5"/><path d="M8 8h10M8 13h10M8 18h8" stroke="#263238" stroke-width="1.5"/><circle cx="21" cy="16" r="8" fill="#d8eff5" stroke="#263238" stroke-width="2"/><path d="m17 16 3 3 5-5M27 22l4 7" fill="none" stroke="#263238" stroke-width="2.5" stroke-linecap="round"/></svg>',width:23,alignment:'center',margin:[0,3,0,2]},{text:'Type of Problem',bold:true,fontSize:7.5,color:MUTED,alignment:'center',margin:[0,1,0,2]},{text:wrapCriteria(data.problemType),bold:true,fontSize:10,color:DARK,alignment:'center'}]},{width:'*',stack:[
   {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,
    widths:[12,53,40,'*',16,16,16,16,24],body:tableRows(data)},
    layout:{
