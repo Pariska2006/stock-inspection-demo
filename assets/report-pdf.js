@@ -50,7 +50,7 @@ function locationInfo(value){
 }
 function metric(label,value,sub,color){
  return {stack:[{text:label,fontSize:8,color:MUTED,alignment:'center'},
- {text:str(value),fontSize:17,bold:true,color:color||DARK,alignment:'center',margin:[0,1,0,1]},
+ {text:str(value),fontSize:13,bold:true,color:color||DARK,alignment:'center',margin:[0,1,0,1]},
  {text:str(sub),fontSize:7.5,color:MUTED,alignment:'center'}],fillColor:'#f5faf6',margin:[2,4,2,4]};
 }
 function imageCell(label,image){
@@ -93,7 +93,7 @@ function tableRows(data){
   bodyCell(record.serial,{fontSize:7.6,bold:true}),
   bodyCell(record.lot,{fontSize:7.4}),
   ...[0,1,2,3].map(i=>bodyCell(cleanResult(record.results?.[i]),{align:'center',color:DARK,noWrap:true,fontSize:8})),
-  resultCell(record.overall)
+  bodyCell(record.overall,{align:'center',noWrap:true,fontSize:8})
  ])];
 }
 async function download(data){
@@ -114,7 +114,7 @@ async function download(data){
  const detailCols=[
   {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title),locationInfo(data.location)]},
   {width:'*',stack:[info('Product',data.product),info('Model',data.model)]},
-  {width:'*',stack:[info('Claim Type',data.claimType),info('DocNo2',data.docNo2)]}
+  {width:'*',stack:[info('Checking Date',data.date),info('DocNo2',data.docNo2)]}
  ];
  const content=[
   {columns:[logo?{image:logo,width:90}:{text:'KUBOTA',bold:true,fontSize:21,color:'#00a58e'},
@@ -151,32 +151,40 @@ async function download(data){
    ]}
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
+  {columns:[{width:65,stack:[locationInfo(data.location),
+  {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#d92d20"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="white">S</text></svg>',width:27,alignment:'center'},
+  {text:'Control S: '+(data.controlLevel==='S'?'S':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},
+  {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="14" fill="white" stroke="black" stroke-width="2"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold">A</text></svg>',width:27,alignment:'center'},
+  {text:'Control A: '+(data.controlLevel==='A'?'A':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},info('Type of Problem',data.problemType)]},{width:'*',stack:[
   {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,
-   widths:[18,62,55,132,34,27,27,27,27,38],body:tableRows(data)},
+   widths:[12,47,39,'*',26,14,14,14,14,26],body:tableRows(data)},
    layout:{
     hLineColor:()=>BORDER,vLineColor:()=>BORDER,
     hLineWidth:()=>0.55,vLineWidth:()=>0.55,
-    paddingLeft:()=>4,paddingRight:()=>4,
-    paddingTop:()=>5,paddingBottom:()=>5
+    paddingLeft:()=>2,paddingRight:()=>2,
+    paddingTop:()=>3,paddingBottom:()=>3
    }},
   {text:'แสดง '+data.rows.length+' จาก '+total+' คัน · ยอดรวมคำนวณจากข้อมูลรถทั้งหมด',fontSize:7.5,color:MUTED,margin:[0,4,0,5]},
-  {table:{widths:['*','*','*','*'],body:[[
+  {columns:(data.criterionCounts||[]).flatMap((pair,i)=>pair.map((n,j)=>({width:'*',stack:[{text:'R'+(i+1)+' '+(j?'NG':'OK'),fontSize:6,alignment:'center'},{text:String(n),fontSize:10,bold:true,color:j?'#b42333':GREEN,alignment:'center'}]}))),margin:[0,2,0,4]},
+  {table:{widths:['*','*','*','*','*'],body:[[
    {stack:[{text:'TOTAL',fontSize:8,color:MUTED,alignment:'center'},
-           {text:String(total),fontSize:17,bold:true,color:DARK,alignment:'center'},
+           {text:String(total),fontSize:13,bold:true,color:DARK,alignment:'center'},
            {text:'Units',fontSize:7,color:MUTED,alignment:'center'}],fillColor:'#f8fbf9'},
    {stack:[{text:'OK',fontSize:8,color:MUTED,alignment:'center'},
-           {text:String(data.ok),fontSize:17,bold:true,color:GREEN,alignment:'center'},
+           {text:String(data.ok),fontSize:13,bold:true,color:GREEN,alignment:'center'},
            {text:pct(data.ok,total),fontSize:7,color:GREEN,alignment:'center'}],fillColor:'#e4f4e8'},
    {stack:[{text:'NG',fontSize:8,color:MUTED,alignment:'center'},
-           {text:String(data.ng),fontSize:17,bold:true,color:'#bd2433',alignment:'center'},
+           {text:String(data.ng),fontSize:13,bold:true,color:'#bd2433',alignment:'center'},
            {text:pct(data.ng,total),fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'},
+   {stack:[{text:'% OK',fontSize:8,color:MUTED,alignment:'center'},{text:pct(data.ok,total),fontSize:14,bold:true,color:GREEN,alignment:'center'}],fillColor:'#e4f4e8'},
    {stack:[{text:'% NG',fontSize:8,color:MUTED,alignment:'center'},
-           {text:pct(data.ng,total),fontSize:17,bold:true,color:'#bd2433',alignment:'center'},
+           {text:pct(data.ng,total),fontSize:13,bold:true,color:'#bd2433',alignment:'center'},
            {text:'NG / Total',fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'}
   ]]},layout:{hLineColor:()=>BORDER,vLineColor:()=>BORDER,
        paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>6,paddingBottom:()=>6}},
   {text:'สรุปผลตรวจ '+total+' คัน · OK '+data.ok+' คัน · NG '+data.ng+' คัน ('+pct(data.ng,total)+')'+
    (data.pending?' · อยู่ระหว่างตรวจ '+data.pending+' คัน':''),fontSize:8,color:DARK,margin:[0,6,0,6]},
+  ]}],columnGap:7},
   {columns:[
    {width:'*',stack:[{text:'Inspector / ผู้ตรวจ',fontSize:8,color:MUTED},{text:str(data.inspector),bold:true,fontSize:9}]},
    {width:'*',stack:[{text:'Report Generated',fontSize:8,color:MUTED},{text:str(data.generated),bold:true,fontSize:9}]}
