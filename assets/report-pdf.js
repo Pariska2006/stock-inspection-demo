@@ -55,7 +55,7 @@ function metric(label,value,sub,color){
 }
 function imageCell(label,image){
  // Border, pale header, and a fixed image area match the website preview.
- const picture=image?{image,fit:[150,95],alignment:'center',margin:[0,5,0,1]}:
+ const picture=image?{image,fit:[145,82],alignment:'center',margin:[0,5,0,1]}:
   {text:'ไม่มีรูปอ้างอิง',fontSize:8,color:MUTED,alignment:'center',margin:[0,32,0,0]};
  return {table:{widths:['*'],body:[
   [{text:label,bold:true,fontSize:8,color:label.startsWith('NG')?'#b42333':GREEN,fillColor:label.startsWith('NG')?'#fde8e7':'#e4f4e8',margin:[6,4,3,3]}],
@@ -111,7 +111,7 @@ async function download(data){
  if(photoErrors.length)throw Error('ยังดึงรูป '+photoErrors.join('/')+' ไม่สำเร็จ กรุณาลองดาวน์โหลดอีกครั้ง');
  const total=Number(data.total)||0;
  const detailCols=[
-  {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title),locationInfo(data.location)]},
+  {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title)]},
   {width:'*',stack:[info('Product',data.product),info('Model',data.model)]},
   {width:'*',stack:[info('Checking Date / วันที่ตรวจสอบ',data.date),info('DocNo2',data.docNo2)]}
  ];
@@ -124,13 +124,12 @@ async function download(data){
     ]},layout:{hLineColor:()=> '#738078',vLineColor:()=> '#738078',hLineWidth:()=>.5,vLineWidth:()=>.5,paddingLeft:()=>1,paddingRight:()=>1,paddingTop:()=>1,paddingBottom:()=>1}}]}]}],
    margin:[0,0,0,8]},
   {columns:[
-   {width:'*',stack:[{text:'Confirm Tractor in Stock Report',bold:true,fontSize:19,color:DARK},
+   {width:'*',stack:[{text:'Confirm Tractor in Stock Report',bold:true,fontSize:16,color:DARK},
     {text:'รายงานสรุปผลการตรวจสต็อก · STOCK INSPECTION SUMMARY',fontSize:8.5,color:MUTED,margin:[0,3,0,0]}]},
    {width:83,stack:[{text:'INSPECTION',fontSize:8,color:MUTED,alignment:'center'},
-     {text:String(total),fontSize:27,bold:true,color:GREEN,alignment:'center'},
+     {text:String(total),fontSize:20,bold:true,color:GREEN,alignment:'center'},
      {text:'UNITS',fontSize:8,color:MUTED,alignment:'center'}]}
   ],margin:[0,0,0,6]},
-  {text:'JOB REF: '+str(data.id)+' · DocNo2: '+str(data.docNo2),fontSize:8,color:MUTED,margin:[0,0,0,6]},
   {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineColor:GREEN,lineWidth:1.5}]},
   section('01','ข้อมูลปัญหา'),
   {columns:detailCols,columnGap:12},
@@ -138,16 +137,16 @@ async function download(data){
   {columns:[
    {width:'*',...imageCell('OK REFERENCE',okPhoto)},
    {width:'*',...imageCell('NG REFERENCE',ngPhoto)},
-   {width:'*',stack:[{text:'Acceptance Criteria',bold:true,fontSize:8,fillColor:'#eeeeee',margin:[0,0,0,4]},...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>({stack:[{text:'Result '+c.slot,bold:true,fontSize:8},{text:str(c.label),fontSize:8}],margin:[0,0,0,4]})):[{text:str(data.criteria),fontSize:8}])]}
+   {width:'*',stack:[{text:'Acceptance Criteria / เกณฑ์การตรวจสอบ',bold:true,fontSize:8,fillColor:'#eeeeee',margin:[0,0,0,4]},...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>({stack:[{text:'Result '+c.slot,bold:true,fontSize:8},{text:str(c.label),fontSize:8}],margin:[0,0,0,4]})):[{text:str(data.criteria),fontSize:8}])]}
   ],columnGap:9,margin:[0,0,0,3]},
   {columns:[
    {width:'*',stack:[
-    {text:'Checking Method',fontSize:8,color:MUTED,margin:[0,0,0,2]},
+    {text:'Checking Method',fontSize:9,bold:true,color:DARK,margin:[0,0,0,2]},
     {text:str(data.method),fontSize:9,color:DARK}
    ]}
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
-  {columns:[{width:65,stack:[locationInfo(data.location),
+  {columns:[{width:65,stack:[{svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#087e8b" d="M16 2a11 11 0 0 0-11 11c0 8 11 17 11 17s11-9 11-17A11 11 0 0 0 16 2z"/><circle cx="16" cy="13" r="4.5" fill="white"/></svg>',width:25,alignment:'center'},{text:'Checking Location',fontSize:7,bold:true,color:'#087e8b',alignment:'center'},{text:str(data.location),fontSize:9,bold:true,color:'#087e8b',alignment:'center',margin:[0,2,0,5]},
   ...['S','A'].flatMap(c=>{const selected=data.controlLevel===c, color=selected?(c==='S'?'#c62828':'#16803c'):'#e5e7eb', ink=selected?'#ffffff':'#9ca3af';return [
    {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="'+color+'"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="'+ink+'">'+c+'</text></svg>',width:27,alignment:'center'},
    {text:'Control '+c+(selected?' : '+c:' : —'),fontSize:8,bold:selected,color:selected?color:'#9ca3af',alignment:'center',margin:[0,2,0,5]}
@@ -159,7 +158,7 @@ async function download(data){
     hLineColor:()=>BORDER,vLineColor:()=>BORDER,
     hLineWidth:()=>0.55,vLineWidth:()=>0.55,
     paddingLeft:()=>2,paddingRight:()=>2,
-    paddingTop:()=>3,paddingBottom:()=>3
+    paddingTop:()=>2,paddingBottom:()=>2
    }},
   {text:'แสดง '+data.rows.length+' จาก '+total+' คัน · ยอดรวมคำนวณจากข้อมูลรถทั้งหมด',fontSize:7.5,color:MUTED,margin:[0,4,0,5]},
   {columns:(data.criterionCounts||[]).flatMap((pair,i)=>pair.map((n,j)=>({width:'*',stack:[{text:'R'+(i+1)+' '+(j?'NG':'OK'),fontSize:6,alignment:'center'},{text:String(n),fontSize:10,bold:true,color:j?'#b42333':GREEN,alignment:'center'}]}))),margin:[0,2,0,4]},
@@ -178,7 +177,7 @@ async function download(data){
            {text:pct(data.ng,total),fontSize:13,bold:true,color:'#bd2433',alignment:'center'},
            {text:'NG / Total',fontSize:7,color:'#b42333',alignment:'center'}],fillColor:'#fde8e7'}
   ]]},layout:{hLineColor:()=>BORDER,vLineColor:()=>BORDER,
-       paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>6,paddingBottom:()=>6}},
+       paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>3,paddingBottom:()=>3}},
   {text:'สรุปผลตรวจ '+total+' คัน · OK '+data.ok+' คัน · NG '+data.ng+' คัน ('+pct(data.ng,total)+')'+
    (data.pending?' · อยู่ระหว่างตรวจ '+data.pending+' คัน':''),fontSize:8,color:DARK,margin:[0,6,0,6]},
   ]}],columnGap:7},
@@ -188,11 +187,11 @@ async function download(data){
   ],margin:[0,1,0,3]}
  ];
  const definition={
-  pageSize:'A4',pageMargins:[30,23,30,26],
-  defaultStyle:{font:'Sarabun',fontSize:8.5,lineHeight:1.04,color:DARK},
+  pageSize:'A4',pageMargins:[30,25,30,25],
+  defaultStyle:{font:'Sarabun',fontSize:8.5,lineHeight:1.0,color:DARK},
   content,footer:(page,pages)=>({columns:[
    {text:'KUBOTA · STOCK INSPECTION',fontSize:7,color:MUTED},
-   {text:str(data.id)+'  ·  '+page+'/'+pages,alignment:'right',fontSize:7,color:MUTED}
+   {text:page+'/'+pages,alignment:'right',fontSize:7,color:MUTED}
   ],margin:[30,0,30,0]})
  };
  const filename='Stock_Inspection_'+safeFile(data.id)+'.pdf';
