@@ -1023,7 +1023,7 @@ function reportDocument(job) {
    
   </section>
   <section class="reference-report-section reference-report-results"><h2>ผลการตรวจสต็อก</h2>
-   <div class="classic-report-body"><aside class="classic-report-side"><div>📍<small>สถานที่ตรวจสอบ</small><b>${html(job.inspectionLocation||'—')}</b></div><div><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
+   <div class="classic-report-body"><aside class="classic-report-side"><div>📍<small>สถานที่ตรวจสอบ</small><b>${html(job.inspectionLocation||'—')}</b></div><div class="report-control-option ${job.controlLevel==='S'?'is-selected':'is-muted'}"><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div class="report-control-option ${job.controlLevel==='A'?'is-selected':'is-muted'}"><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
     <thead><tr><th>#</th><th>Date (วันที่)</th><th>Model</th><th>Serial Number</th><th>Result 1</th><th>Result 2</th><th>Result 3</th><th>Result 4</th><th>ผลรวม</th></tr></thead>
     <tbody>${reportRows||'<tr><td colspan="9">ไม่มีข้อมูลรถที่บันทึก</td></tr>'}</tbody>
    </table></div>
