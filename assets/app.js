@@ -1604,8 +1604,8 @@ function renderJobForm() {
       <fieldset class="form-layout" id="formFields">
         ${field('jfProblem', 'ชื่อปัญหา', job?.title, { required: true, max: 240 })}
         <div class="section-title"><h2>ตั้งค่าการตรวจสอบ</h2></div>
-        <div class="two-col">${controlChoice(job?.controlLevel)}${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}</div>
-        ${jobSelect('jfLocation','สถานที่ตรวจสอบ',job?.inspectionLocation,INSPECTION_LOCATIONS)}
+        ${controlChoice(job?.controlLevel)}
+        <div class="two-col">${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}${jobSelect('jfLocation','สถานที่ตรวจสอบ',job?.inspectionLocation,INSPECTION_LOCATIONS)}</div>
         ${field('jfDocNo2', 'เลขที่เคลม (DocNo2)', job?.docNo2, { max: 100, placeholder: 'กรอกเลขที่เคลม (ถ้ามี)', readOnly: Boolean(job?.docNo2 && !job?.manualDocNo2) })}
         <div class="two-col">
           ${manual ? `<div class="field"><label for="jfCategory">ClaimType *</label>
