@@ -1581,6 +1581,10 @@ function jobSelect(id,label,value,options,required=true){
  const current=text(value),list=[...new Set([...options,...(current?[current]:[])])];
  return '<div class="field"><label for="'+id+'">'+html(label)+(required?' *':'')+'</label><select class="control" id="'+id+'" '+(required?'required':'')+'><option value="">เลือก '+html(label)+'</option>'+list.map(v=>'<option value="'+html(v)+'" '+(v===current?'selected':'')+'>'+html(id==='jfControl'?'Control '+v:v)+'</option>').join('')+'</select></div>';
 }
+function controlChoice(value){
+ const current=text(value);
+ return '<fieldset class="control-choice-field"><legend>Control S / Control A *</legend><div class="control-choice-grid">'+['S','A'].map(c=>'<label class="control-choice-card"><input type="radio" name="jfControl" value="'+c+'" '+(current===c?'checked':'')+' required><span class="control-symbol control-'+c.toLowerCase()+'">'+c+'</span><span>Control '+c+'</span><span class="control-choice-tick" aria-hidden="true">✓</span></label>').join('')+'</div></fieldset>';
+}
 function jobClassification(job){
  return '<span class="classification-badge '+(job.controlLevel==='S'?'control-s':job.controlLevel==='A'?'control-a':'')+'">'+html(job.controlLevel?'Control '+job.controlLevel:'ยังไม่ระบุ Control')+'</span> · '+html(job.problemType||'ยังไม่ระบุ Type of Problem')+' · '+html(job.inspectionLocation||'ยังไม่ระบุสถานที่');
 }
@@ -1600,7 +1604,7 @@ function renderJobForm() {
       <fieldset class="form-layout" id="formFields">
         ${field('jfProblem', 'ชื่อปัญหา', job?.title, { required: true, max: 240 })}
         <div class="section-title"><h2>ตั้งค่าการตรวจสอบ</h2></div>
-        <div class="two-col">${jobSelect('jfControl','Control S / Control A',job?.controlLevel,CONTROL_LEVELS)}${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}</div>
+        <div class="two-col">${controlChoice(job?.controlLevel)}${jobSelect('jfProblemType','Type of Problem',job?.problemType,PROBLEM_TYPES)}</div>
         ${jobSelect('jfLocation','สถานที่ตรวจสอบ',job?.inspectionLocation,INSPECTION_LOCATIONS)}
         ${field('jfDocNo2', 'เลขที่เคลม (DocNo2)', job?.docNo2, { max: 100, placeholder: 'กรอกเลขที่เคลม (ถ้ามี)', readOnly: Boolean(job?.docNo2 && !job?.manualDocNo2) })}
         <div class="two-col">
@@ -2231,7 +2235,7 @@ function jobDetailsMatch(job, fields) {
 
 function validationError(message, inputId) {
   showFeedback(message, 'error');
-  const input = $(inputId);
+  const input = $(inputId) || (inputId==='jfControl'?document.querySelector('input[name="jfControl"]'):null);
   const details = input?.closest('details');
   if (details) details.open = true;
   input?.focus();
@@ -2392,7 +2396,7 @@ async function submitJob(event) {
   for(const key of ['okPictureUrl','ngPictureUrl','methodPictureUrl'])values[key]=job?.legacyPhotoUrls?.[key]||'';
   if (values.docNo2.length > 100) return validationError('DocNo2 ต้องไม่เกิน 100 ตัวอักษร', 'jfDocNo2');
   const notes = val('jfNotes');
-  const controlLevel=val('jfControl'),problemType=val('jfProblemType');
+  const controlLevel=text(document.querySelector('input[name="jfControl"]:checked')?.value),problemType=val('jfProblemType');
   if(!CONTROL_LEVELS.includes(controlLevel))return validationError('กรุณาเลือก Control S หรือ A','jfControl');
   if(!PROBLEM_TYPES.includes(problemType))return validationError('กรุณาเลือก Type of Problem','jfProblemType');
   if(!INSPECTION_LOCATIONS.includes(values.inspectionLocation))return validationError('กรุณาเลือกสถานที่ตรวจสอบ','jfLocation');
