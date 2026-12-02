@@ -990,7 +990,7 @@ function reportDocument(job) {
    }).join('');
    const overall=vehicleInspection(job,record).status;
    const overallLabel=overall==='pending'?'ยังไม่ครบ':overall;
-   return `<tr><td>${index+1}</td><td>${html(niceDate(dateValue(record.checkedAt))||'—')}</td><td>${html(record.model||job.model||'—')}</td><td class="serial-cell">${html(record.serial||'—')}</td><td>${html(record.lotNo||'—')}</td>${resultCells}<td class="report-overall ${overall==='NG'?'ng':overall==='OK'?'ok':'pending'}">${overallLabel}</td></tr>`;
+   return `<tr><td>${index+1}</td><td class="report-row-date">${html(niceDate(dateValue(record.checkedAt))||'—')}</td><td>${html(record.model||job.model||'—')}</td><td class="serial-cell">${html(record.serial||'—')}</td><td>${html(record.lotNo||'—')}</td>${resultCells}<td class="report-overall ${overall==='NG'?'ng':overall==='OK'?'ok':'pending'}">${overallLabel}</td></tr>`;
  }).join('');
  const remaining=Math.max(0,records.length-sampleRecords.length);
  const reference=[['OK REFERENCE',safeLink(job.okPictureUrl)],['NG REFERENCE',safeLink(job.ngPictureUrl)]];
@@ -1024,7 +1024,7 @@ function reportDocument(job) {
   </section>
   <section class="reference-report-section reference-report-results"><h2>ผลการตรวจสต็อก</h2>
    <div class="classic-report-body"><aside class="classic-report-side"><div>📍<small>สถานที่ตรวจสอบ</small><b>${html(job.inspectionLocation||'—')}</b></div><div><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
-    <thead><tr><th>#</th><th>Date</th><th>Model</th><th>Serial Number</th><th>Lot No.</th><th>Result 1</th><th>Result 2</th><th>Result 3</th><th>Result 4</th><th>ผลรวม</th></tr></thead>
+    <thead><tr><th>#</th><th>Date (วันที่)</th><th>Model</th><th>Serial Number</th><th>Lot No.</th><th>Result 1</th><th>Result 2</th><th>Result 3</th><th>Result 4</th><th>ผลรวม</th></tr></thead>
     <tbody>${reportRows||'<tr><td colspan="10">ไม่มีข้อมูลรถที่บันทึก</td></tr>'}</tbody>
    </table></div>
    <p class="reference-report-sample-note">แสดง ${sampleRecords.length} จาก ${records.length} คัน${remaining?' · เลือกแสดงรถที่พบ NG ก่อน และตัวอย่างรถ OK · ไม่แสดงอีก '+remaining+' คันเพื่อให้รายงานอยู่ในหน้าเดียว':''} · ยอดสรุปด้านล่างคำนวณจากรถทั้งหมด</p>
