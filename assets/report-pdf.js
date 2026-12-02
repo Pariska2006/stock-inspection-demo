@@ -126,9 +126,9 @@ async function download(data){
  if(photoErrors.length)throw Error('ยังดึงรูป '+photoErrors.join('/')+' ไม่สำเร็จ กรุณาลองดาวน์โหลดอีกครั้ง');
  const total=Number(data.total)||0;
  const detailCols=[
-  {width:'*',stack:[info('Problem / ชื่อปัญหา',data.title)]},
   {width:'*',stack:[info('Product',data.product),info('Model',data.model)]},
-  {width:'*',stack:[info('Checking Date / วันที่ตรวจสอบ',data.date),info('DocNo2',data.docNo2)]}
+  {width:'*',stack:[info('Checking Date / วันที่ตรวจสอบ',data.date),info('DocNo2',data.docNo2)]},
+  {width:83,stack:[{text:'INSPECTION',fontSize:8,color:MUTED,alignment:'right'},{text:[{text:String(total),fontSize:20,bold:true,color:GREEN},{text:' UNITS',fontSize:8,color:MUTED}],alignment:'right'}]}
  ];
  const content=[
   {columns:[logo?{image:logo,width:90}:{text:'KUBOTA',bold:true,fontSize:21,color:'#00a58e'},
@@ -140,19 +140,17 @@ async function download(data){
    margin:[0,0,0,8]},
   {columns:[
    {width:'*',stack:[{text:'Confirm Tractor in Stock Report',bold:true,fontSize:16,color:DARK},
-    {text:'รายงานสรุปผลการตรวจสต็อก · STOCK INSPECTION SUMMARY',fontSize:8.5,color:MUTED,margin:[0,3,0,0]}]},
-   {width:83,stack:[{text:'INSPECTION',fontSize:8,color:MUTED,alignment:'center'},
-     {text:String(total),fontSize:20,bold:true,color:GREEN,alignment:'center'},
-     {text:'UNITS',fontSize:8,color:MUTED,alignment:'center'}]}
+    {text:'รายงานสรุปผลการตรวจสต็อก · STOCK INSPECTION SUMMARY',fontSize:8.5,color:MUTED,margin:[0,3,0,0]}]}
   ],margin:[0,0,0,6]},
   {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineColor:GREEN,lineWidth:1.5}]},
-  section('01','ข้อมูลปัญหา'),
+  {text:[{text:'ปัญหา  ',bold:true},{text:str(data.title),bold:true}],fontSize:10,color:DARK,margin:[0,4,0,4]},
+  {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineColor:BORDER,lineWidth:.6}],margin:[0,0,0,5]},
   {columns:detailCols,columnGap:12},
   section('02','รูปตัวอย่างและวิธีการตรวจสอบ'),
   {columns:[
    {width:135,...imageCell('OK REFERENCE',okPhoto)},
    {width:135,...imageCell('NG REFERENCE',ngPhoto)},
-   {width:'*',table:{widths:['*'],body:[[{text:'Acceptance Criteria / เกณฑ์การตรวจสอบ',bold:true,fontSize:8,color:DARK,fillColor:'#e7efe9'}],...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>[{stack:[{text:'Result '+c.slot,bold:true,fontSize:8,color:DARK},{text:wrapCriteria(c.label),fontSize:8.5,lineHeight:1.05,color:'#273f31'}]}]):[[{text:wrapCriteria(data.criteria),fontSize:8.5}]])]},layout:{hLineWidth:()=>.45,vLineWidth:()=>.45,hLineColor:()=>BORDER,vLineColor:()=>BORDER,paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>3,paddingBottom:()=>3}}
+   {width:'*',table:{widths:['*'],body:[[{text:'Acceptance Criteria / เกณฑ์การตรวจสอบ',bold:true,fontSize:7,color:DARK,fillColor:'#e7efe9'}],...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>[{stack:[{text:'Result '+c.slot,bold:true,fontSize:7,color:DARK},{text:wrapCriteria(c.label),fontSize:7,lineHeight:1,color:'#273f31'}]}]):[[{text:wrapCriteria(data.criteria),fontSize:7}]])]},layout:{hLineWidth:()=>.45,vLineWidth:()=>.45,hLineColor:()=>BORDER,vLineColor:()=>BORDER,paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>2,paddingBottom:()=>2}}
   ],columnGap:9,margin:[0,0,0,3]},
   {columns:[
    {width:'*',stack:[
