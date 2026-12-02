@@ -1005,25 +1005,24 @@ function reportDocument(job) {
   <header class="reference-report-header">
    <div class="reference-report-brand"><img src="assets/kubota.png" alt="Kubota"><div style="min-width:0;flex:0 1 260px;text-align:right"><span style="display:block;font-size:8px;margin-bottom:4px">QUALITY ASSURANCE / STOCK INSPECTION</span><table aria-label="Approval signatures" style="width:260px;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 0 auto;break-inside:avoid;color:#173c29"><tbody><tr><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td><td style="border:1px solid #738078;height:25px;padding:0"></td></tr><tr><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Dept MGR</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Asst MGR</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Engineer</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Foreman</td><td style="border:1px solid #738078;text-align:center;font-size:8px;line-height:1.2;padding:2px 0;white-space:nowrap">Inspector</td></tr></tbody></table></div></div>
    <div class="reference-report-heading"><div><h1>Confirm Tractor in Stock Report</h1><p>รายงานสรุปผลการตรวจสต็อก · STOCK INSPECTION SUMMARY</p></div><div class="reference-report-count"><small>INSPECTION</small><b>${total}</b><small>UNITS</small></div></div>
-   <p class="reference-report-number">JOB REF: ${html(job.id)} · DocNo2: ${html(job.docNo2||'—')}</p>
+
   </header>
   <section class="reference-report-section"><h2>ข้อมูลปัญหา</h2>
    <div class="reference-report-info">
     <div><small>Problem / ชื่อปัญหา</small><strong>${html(job.title)}</strong></div>
     <div><small>Product</small><strong>${html(product)}</strong></div>
     <div class="report-checking-date"><small>Checking Date / วันที่ตรวจสอบ</small><strong>${html(period)}</strong></div>
-    <div class="report-location"><small><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg> Checking Location</small><strong>${html(job.inspectionLocation||'—')}</strong></div>
     <div><small>Model</small><strong>${html(models)}</strong></div>
     <div><small>DocNo2</small><strong>${html(job.docNo2||'—')}</strong></div>
    </div>
   </section>
   <section class="reference-report-section"><h2>รูปตัวอย่างและวิธีการตรวจสอบ</h2>
-   <div class="reference-report-images criteria-alongside">${reference.map(refPhoto).join('')}<div class="report-criteria-side"><small>Acceptance Criteria</small>${criteria.length?criteria.map(c=>'<div><b>Result '+c.slot+'</b><p>'+html(c.label)+'</p></div>').join(''):'<p>—</p>'}</div></div>
+   <div class="reference-report-images criteria-alongside">${reference.map(refPhoto).join('')}<div class="report-criteria-side"><small>Acceptance Criteria / เกณฑ์การตรวจสอบ</small>${criteria.length?criteria.map(c=>'<div><b>Result '+c.slot+'</b><p>'+html(c.label)+'</p></div>').join(''):'<p>—</p>'}</div></div>
    <div class="reference-report-method"><small>Checking Method</small><p>${html(checkingMethod||'—')}</p></div>
    
   </section>
   <section class="reference-report-section reference-report-results"><h2>ผลการตรวจสต็อก</h2>
-   <div class="classic-report-body"><aside class="classic-report-side"><div>📍<small>สถานที่ตรวจสอบ</small><b>${html(job.inspectionLocation||'—')}</b></div><div class="report-control-option ${job.controlLevel==='S'?'is-selected':'is-muted'}"><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div class="report-control-option ${job.controlLevel==='A'?'is-selected':'is-muted'}"><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
+   <div class="classic-report-body"><aside class="classic-report-side"><div class="report-location-pin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="30" height="30"><path fill="#087e8b" d="M16 2a11 11 0 0 0-11 11c0 8 11 17 11 17s11-9 11-17A11 11 0 0 0 16 2z"/><circle cx="16" cy="13" r="4.5" fill="white"/></svg><small>Checking Location</small><b>${html(job.inspectionLocation||'—')}</b></div><div class="report-control-option ${job.controlLevel==='S'?'is-selected':'is-muted'}"><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div class="report-control-option ${job.controlLevel==='A'?'is-selected':'is-muted'}"><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
     <thead><tr><th>#</th><th>Date (วันที่)</th><th>Model</th><th>Serial Number</th><th>Result 1</th><th>Result 2</th><th>Result 3</th><th>Result 4</th><th>ผลรวม</th></tr></thead>
     <tbody>${reportRows||'<tr><td colspan="9">ไม่มีข้อมูลรถที่บันทึก</td></tr>'}</tbody>
    </table></div>
@@ -1037,7 +1036,7 @@ function reportDocument(job) {
    <p class="reference-report-summary-text">สรุปผลตรวจ ${total} คัน · OK ${ok} คัน · NG ${ng} คัน (${percent(ng)})${missing?' · อยู่ระหว่างตรวจ '+missing+' คัน':''}</p></div></div>
   </section>
   <section class="reference-report-approval report-inspector-footer"><div><small>Inspector / ผู้ตรวจสอบ (${jobInspectors(job).length} คน)</small><strong>${html(inspectors)}</strong></div><div><small>Report Generated / วันที่ออกรายงาน</small><strong>${html(made)}</strong></div></section>
-  <footer class="reference-report-footer"><span>KUBOTA · STOCK INSPECTION</span><span>${html(job.id)}</span></footer>
+  <footer class="reference-report-footer"><span>KUBOTA · STOCK INSPECTION</span></footer>
  </article>`;
 }
 // Inline readable private photos before PDF capture; no Lists data is modified.
@@ -2826,6 +2825,8 @@ async function handleClick(event) {
   } else if (action === 'preview-report') {
     navigate('reportpreview', true);
   } else if (action === 'print-report') {
+    const report=$('previewContent')?.querySelector('.reference-report');
+    if(report){await prepareReportImages(report);await document.fonts?.ready;const height=report.scrollHeight;const available=277*96/25.4;report.style.setProperty('--report-print-zoom',String(Math.min(1,available/Math.max(1,height))));}
     window.print();
   } else if (action === 'discard-draft') {
     if (await confirmAction('ล้างร่าง', 'ลบข้อความร่างสำหรับแบบฟอร์มนี้เท่านั้น', 'ล้างร่าง')) {
