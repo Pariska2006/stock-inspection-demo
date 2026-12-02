@@ -742,3 +742,5 @@ html { scroll-padding-bottom:100px }
 .reference-report .criteria-alongside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}.report-criteria-side{border:1px solid #dce6df;min-width:0;overflow-wrap:anywhere;padding:5px;font-size:9px}.report-criteria-side>small{display:block;background:#eee;padding:3px;font-weight:700;color:#333}.report-criteria-side>div{padding:4px 0;border-bottom:1px solid #eee}.report-criteria-side p{margin:2px 0;font-size:9px;white-space:pre-wrap}.report-criteria-side b{font-size:9px}
 
 .reference-report .report-checking-date strong{font-weight:700;color:#173c29}.reference-report .report-inspector-footer{border-top:1px solid #dce6df;padding-top:6px;margin-top:7px;align-items:start}.reference-report .report-inspector-footer>div:first-child{min-width:0;flex:2}.reference-report .report-inspector-footer strong{white-space:normal;overflow-wrap:anywhere}
+
+.reference-report .reference-report-vehicles .report-row-date{white-space:nowrap;font-variant-numeric:tabular-nums}.reference-report .reference-report-vehicles th:nth-child(2){white-space:nowrap}
