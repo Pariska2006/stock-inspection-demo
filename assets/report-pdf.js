@@ -55,7 +55,7 @@ function metric(label,value,sub,color){
 }
 function imageCell(label,image){
  // Border, pale header, and a fixed image area match the website preview.
- const picture=image?{image,fit:[212,76],alignment:'center',margin:[0,5,0,1]}:
+ const picture=image?{image,fit:[150,95],alignment:'center',margin:[0,5,0,1]}:
   {text:'ไม่มีรูปอ้างอิง',fontSize:8,color:MUTED,alignment:'center',margin:[0,32,0,0]};
  return {table:{widths:['*'],body:[
   [{text:label,bold:true,fontSize:8,color:label.startsWith('NG')?'#b42333':GREEN,fillColor:label.startsWith('NG')?'#fde8e7':'#e4f4e8',margin:[6,4,3,3]}],
@@ -138,16 +138,13 @@ async function download(data){
   section('02','รูปตัวอย่างและวิธีการตรวจสอบ'),
   {columns:[
    {width:'*',...imageCell('OK REFERENCE',okPhoto)},
-   {width:'*',...imageCell('NG REFERENCE',ngPhoto)}
+   {width:'*',...imageCell('NG REFERENCE',ngPhoto)},
+   {width:'*',stack:[{text:'Acceptance Criteria',bold:true,fontSize:8,fillColor:'#eeeeee',margin:[0,0,0,4]},...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>({stack:[{text:'Result '+c.slot,bold:true,fontSize:8},{text:str(c.label),fontSize:8}],margin:[0,0,0,4]})):[{text:str(data.criteria),fontSize:8}])]}
   ],columnGap:9,margin:[0,0,0,3]},
   {columns:[
    {width:'*',stack:[
     {text:'Checking Method',fontSize:8,color:MUTED,margin:[0,0,0,2]},
     {text:str(data.method),fontSize:9,color:DARK}
-   ]},
-   {width:'*',stack:[
-    {text:'Acceptance Criteria',fontSize:8,color:MUTED,margin:[0,0,0,2]},
-    {text:str(data.criteria),fontSize:9,color:DARK}
    ]}
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
