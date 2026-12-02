@@ -79,8 +79,8 @@ function resultCell(value){
  }),...(value==='NG'?{fillColor:'#fde8e7'}:value==='OK'?{fillColor:'#e4f4e8'}:{})};
 }
 function tableRows(data){
- const head=['#','Date (วันที่)','Model','Serial Number','Lot No.','1','2','3','4','Result'];
- const aligned=new Set([0,5,6,7,8,9]);
+ const head=['#','Date (วันที่)','Model','Serial Number','1','2','3','4','Result'];
+ const aligned=new Set([0,4,5,6,7,8]);
  const header=head.map((label,i)=>({
   text:label,fontSize:7.3,bold:true,color:'#255b39',
   fillColor:'#eaf4ee',alignment:aligned.has(i)?'center':'left',
@@ -91,7 +91,6 @@ function tableRows(data){
   bodyCell(record.date,{fontSize:7.5,noWrap:true}),
   bodyCell(record.model,{fontSize:7.5}),
   bodyCell(record.serial,{fontSize:7.6,bold:true}),
-  bodyCell(record.lot,{fontSize:7.4}),
   ...[0,1,2,3].map(i=>bodyCell(cleanResult(record.results?.[i]),{align:'center',color:DARK,noWrap:true,fontSize:8})),
   bodyCell(record.overall,{align:'center',noWrap:true,fontSize:8})
  ])];
@@ -154,7 +153,7 @@ async function download(data){
   {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="14" fill="white" stroke="black" stroke-width="2"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold">A</text></svg>',width:27,alignment:'center'},
   {text:'Control A: '+(data.controlLevel==='A'?'A':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},info('Type of Problem',data.problemType)]},{width:'*',stack:[
   {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,
-   widths:[12,57,39,'*',26,14,14,14,14,26],body:tableRows(data)},
+   widths:[12,57,44,'*',18,18,18,18,26],body:tableRows(data)},
    layout:{
     hLineColor:()=>BORDER,vLineColor:()=>BORDER,
     hLineWidth:()=>0.55,vLineWidth:()=>0.55,
