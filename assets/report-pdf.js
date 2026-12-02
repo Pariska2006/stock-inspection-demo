@@ -148,10 +148,11 @@ async function download(data){
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
   {columns:[{width:65,stack:[locationInfo(data.location),
-  {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#d92d20"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="white">S</text></svg>',width:27,alignment:'center'},
-  {text:'Control S: '+(data.controlLevel==='S'?'S':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},
-  {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="14" fill="white" stroke="black" stroke-width="2"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold">A</text></svg>',width:27,alignment:'center'},
-  {text:'Control A: '+(data.controlLevel==='A'?'A':'—'),fontSize:8,alignment:'center',margin:[0,2,0,5]},info('Type of Problem',data.problemType)]},{width:'*',stack:[
+  ...['S','A'].flatMap(c=>{const selected=data.controlLevel===c, color=selected?(c==='S'?'#c62828':'#16803c'):'#e5e7eb', ink=selected?'#ffffff':'#9ca3af';return [
+   {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="'+color+'"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="'+ink+'">'+c+'</text></svg>',width:27,alignment:'center'},
+   {text:'Control '+c+(selected?' : '+c:' : —'),fontSize:8,bold:selected,color:selected?color:'#9ca3af',alignment:'center',margin:[0,2,0,5]}
+  ]}),
+  info('Type of Problem',data.problemType)]},{width:'*',stack:[
   {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,
    widths:[12,57,44,'*',18,18,18,18,26],body:tableRows(data)},
    layout:{
