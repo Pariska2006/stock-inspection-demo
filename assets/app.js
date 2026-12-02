@@ -1018,9 +1018,9 @@ function reportDocument(job) {
    </div>
   </section>
   <section class="reference-report-section"><h2>รูปตัวอย่างและวิธีการตรวจสอบ</h2>
-   <div class="reference-report-images">${reference.map(refPhoto).join('')}</div>
+   <div class="reference-report-images criteria-alongside">${reference.map(refPhoto).join('')}<div class="report-criteria-side"><small>Acceptance Criteria</small>${criteria.length?criteria.map(c=>'<div><b>Result '+c.slot+'</b><p>'+html(c.label)+'</p></div>').join(''):'<p>—</p>'}</div></div>
    <div class="reference-report-method"><small>Checking Method</small><p>${html(checkingMethod||'—')}</p></div>
-   <div class="reference-report-method"><small>Acceptance Criteria</small><p>${html(criteria.map((c,i)=>(i+1)+'. '+c.label).join('  |  ')||'—')}</p></div>
+   
   </section>
   <section class="reference-report-section reference-report-results"><h2>ผลการตรวจสต็อก</h2>
    <div class="classic-report-body"><aside class="classic-report-side"><div>📍<small>สถานที่ตรวจสอบ</small><b>${html(job.inspectionLocation||'—')}</b></div><div><i class="control-symbol control-s">S</i><small>Control S</small><b>${job.controlLevel==='S'?'✓':'—'}</b></div><div><i class="control-symbol control-a">A</i><small>Control A</small><b>${job.controlLevel==='A'?'✓':'—'}</b></div><div><small>Type of Problem</small><b>${html(issueType)}</b></div></aside><div class="classic-report-main"><div class="reference-report-table-wrap"><table class="reference-report-vehicles">
@@ -1136,7 +1136,7 @@ async function exportReportPdfCore(jobId) {
   model:selectedModels(job).join(', ')||job.model,
   location:job.inspectionLocation,
   date:dates.length?niceDate(dates[0])+(dates[0]!==dates[dates.length-1]?' – '+niceDate(dates[dates.length-1]):''):'—',
-  method:job.checkingMethod,criteria:criteria.map((x,i)=>(i+1)+'. '+x.label).join(' | '),
+  method:job.checkingMethod,criteriaItems:criteria.map(c=>({slot:c.slot,label:c.label})),criteria:criteria.map((x,i)=>(i+1)+'. '+x.label).join(' | '),
   total:summary.total,ok:summary.OK,ng:summary.NG,pending:summary.pending,
   inspector:[...new Set(records.map(r=>text(r.inspector||r.checkedBy)).filter(Boolean))].join(', ')||'—',
   generated:new Intl.DateTimeFormat('th-TH',{timeZone:TIME_ZONE,dateStyle:'medium',timeStyle:'short'}).format(new Date()),
