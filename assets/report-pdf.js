@@ -46,7 +46,7 @@ function info(label,value){
  {text:str(value),fontSize:9,bold:true,color:DARK}],margin:[0,0,0,6]};
 }
 function locationInfo(value){
- return {stack:[{columns:[{width:9,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',fit:[9,9]},{width:'*',text:'Checking Location',fontSize:7.5,color:'#087e8b',bold:true}],columnGap:3,margin:[0,0,0,2]},{text:str(value),fontSize:9,bold:true,color:'#087e8b'}],margin:[0,0,0,6]};
+ return {stack:[{columns:[{width:9,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#087e8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',fit:[9,9]},{width:'*',text:'Checking Location',fontSize:8.5,color:'#087e8b',bold:true}],columnGap:3,margin:[0,0,0,2]},{text:str(value),fontSize:9,bold:true,color:'#087e8b'}],margin:[0,0,0,6]};
 }
 function metric(label,value,sub,color){
  return {stack:[{text:label,fontSize:8,color:MUTED,alignment:'center'},
@@ -55,7 +55,7 @@ function metric(label,value,sub,color){
 }
 function imageCell(label,image){
  // Border, pale header, and a fixed image area match the website preview.
- const picture=image?{image,fit:[145,82],alignment:'center',margin:[0,5,0,1]}:
+ const picture=image?{image,fit:[126,92],alignment:'center',margin:[0,5,0,1]}:
   {text:'ไม่มีรูปอ้างอิง',fontSize:8,color:MUTED,alignment:'center',margin:[0,32,0,0]};
  return {table:{widths:['*'],body:[
   [{text:label,bold:true,fontSize:8,color:label.startsWith('NG')?'#b42333':GREEN,fillColor:label.startsWith('NG')?'#fde8e7':'#e4f4e8',margin:[6,4,3,3]}],
@@ -94,6 +94,21 @@ function tableRows(data){
   ...[0,1,2,3].map(i=>bodyCell(cleanResult(record.results?.[i]),{align:'center',color:DARK,noWrap:true,fontSize:8})),
   bodyCell(record.overall,{align:'center',noWrap:true,fontSize:8})
  ])];
+}
+function wrapCriteria(value){
+ const strValue=str(value);
+ // Explicit safe wrapping for Thai strings in narrow PDF cells.
+ return strValue.split(/\r?\n/).map(line=>{
+  if(!line)return '';
+  const pieces=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('th',{granularity:'word'}).segment(line)].map(x=>x.segment):Array.from(line);
+  let out=[],row='';
+  for(const piece of pieces){
+   const units=Array.from(piece);
+   if(units.length>36){if(row)out.push(row);row='';for(let i=0;i<units.length;i+=36)out.push(units.slice(i,i+36).join(''));continue;}
+   if(row&&Array.from(row+piece).length>36){out.push(row.trimEnd());row=piece.trimStart();}else row+=piece;
+  }
+  if(row)out.push(row);return out.join('\n');
+ }).join('\n');
 }
 async function download(data){
  const pdf=await ready();
@@ -135,9 +150,9 @@ async function download(data){
   {columns:detailCols,columnGap:12},
   section('02','รูปตัวอย่างและวิธีการตรวจสอบ'),
   {columns:[
-   {width:'*',...imageCell('OK REFERENCE',okPhoto)},
-   {width:'*',...imageCell('NG REFERENCE',ngPhoto)},
-   {width:'*',stack:[{text:'Acceptance Criteria / เกณฑ์การตรวจสอบ',bold:true,fontSize:8,fillColor:'#eeeeee',margin:[0,0,0,4]},...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>({stack:[{text:'Result '+c.slot,bold:true,fontSize:8},{text:str(c.label),fontSize:8}],margin:[0,0,0,4]})):[{text:str(data.criteria),fontSize:8}])]}
+   {width:135,...imageCell('OK REFERENCE',okPhoto)},
+   {width:135,...imageCell('NG REFERENCE',ngPhoto)},
+   {width:'*',table:{widths:['*'],body:[[{text:'Acceptance Criteria / เกณฑ์การตรวจสอบ',bold:true,fontSize:8,color:DARK,fillColor:'#e7efe9'}],...((data.criteriaItems||[]).length?data.criteriaItems.map(c=>[{stack:[{text:'Result '+c.slot,bold:true,fontSize:8,color:DARK},{text:wrapCriteria(c.label),fontSize:8.5,lineHeight:1.05,color:'#273f31'}]}]):[[{text:wrapCriteria(data.criteria),fontSize:8.5}]])]},layout:{hLineWidth:()=>.45,vLineWidth:()=>.45,hLineColor:()=>BORDER,vLineColor:()=>BORDER,paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>3,paddingBottom:()=>3}}
   ],columnGap:9,margin:[0,0,0,3]},
   {columns:[
    {width:'*',stack:[
@@ -146,14 +161,14 @@ async function download(data){
    ]}
   ],columnGap:10,margin:[0,5,0,1]},
   section('03','ผลการตรวจสต็อก'),
-  {columns:[{width:65,stack:[{svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#087e8b" d="M16 2a11 11 0 0 0-11 11c0 8 11 17 11 17s11-9 11-17A11 11 0 0 0 16 2z"/><circle cx="16" cy="13" r="4.5" fill="white"/></svg>',width:25,alignment:'center'},{text:'Checking Location',fontSize:7,bold:true,color:'#087e8b',alignment:'center'},{text:str(data.location),fontSize:9,bold:true,color:'#087e8b',alignment:'center',margin:[0,2,0,5]},
+  {columns:[{width:83,stack:[{svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#087e8b" d="M16 2a11 11 0 0 0-11 11c0 8 11 17 11 17s11-9 11-17A11 11 0 0 0 16 2z"/><circle cx="16" cy="13" r="4.5" fill="white"/></svg>',width:29,alignment:'center'},{text:'Checking Location',fontSize:7,bold:true,color:'#087e8b',alignment:'center'},{text:str(data.location),fontSize:9,bold:true,color:'#087e8b',alignment:'center',margin:[0,2,0,5]},
   ...['S','A'].flatMap(c=>{const selected=data.controlLevel===c, color=selected?(c==='S'?'#c62828':'#16803c'):'#e5e7eb', ink=selected?'#ffffff':'#9ca3af';return [
-   {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="'+color+'"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="'+ink+'">'+c+'</text></svg>',width:27,alignment:'center'},
-   {text:'Control '+c+(selected?' : '+c:' : —'),fontSize:8,bold:selected,color:selected?color:'#9ca3af',alignment:'center',margin:[0,2,0,5]}
+   {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="'+color+'"/><text x="16" y="23" text-anchor="middle" font-size="21" font-weight="bold" fill="'+ink+'">'+c+'</text></svg>',width:32,alignment:'center'},
+   {text:'Control '+c+(selected?' (Selected)':''),fontSize:8,bold:selected,color:selected?color:'#9ca3af',alignment:'center',margin:[0,2,0,5]}
   ]}),
-  info('Type of Problem',data.problemType)]},{width:'*',stack:[
+  {text:'Type of Problem',bold:true,fontSize:8,color:DARK,alignment:'center',margin:[0,4,0,2]},{text:wrapCriteria(data.problemType),bold:true,fontSize:8.5,color:DARK,alignment:'center'}]},{width:'*',stack:[
   {table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,
-   widths:[12,57,44,'*',18,18,18,18,26],body:tableRows(data)},
+   widths:[12,53,40,'*',16,16,16,16,24],body:tableRows(data)},
    layout:{
     hLineColor:()=>BORDER,vLineColor:()=>BORDER,
     hLineWidth:()=>0.55,vLineWidth:()=>0.55,
